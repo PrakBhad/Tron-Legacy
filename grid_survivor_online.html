@@ -43,8 +43,8 @@ button:hover{filter:brightness(1.35);box-shadow:0 0 32px #00cfff88;transform:tra
 <div id="vignette"></div><div id="scanlines"></div>
 <div id="hud">
  <div class="topbar"><div class="brand">GRID<span style="color:#39eaff">//</span>SURVIVOR<small>PROGRAM // ARENA 07</small></div>
- <div class="stats"><div class="stat"><label>ELIMINATIONS</label><strong id="kills">00</strong></div><div class="stat"><label>RIVALS</label><strong id="rivals">04</strong></div><div class="stat"><label>TIME</label><strong id="timer">00:00</strong></div></div></div>
- <div id="status">SYSTEM ONLINE</div><div id="message"></div>
+ <div class="stats"><div class="stat"><label>SCORE</label><strong id="score">000</strong></div><div class="stat"><label>RIVALS</label><strong id="rivals">04</strong></div><div class="stat"><label>TIME</label><strong id="timer">00:00</strong></div></div></div>
+ <div id="status">SYSTEM ONLINE</div><div id="message"></div><div id="scoreboard" style="position:absolute;top:145px;left:20px;min-width:170px;padding:10px 12px;background:rgba(1,10,22,.72);border:1px solid rgba(65,190,220,.3);font:11px Orbitron;letter-spacing:1px;color:#c9f7ff"><div style="color:#6adff3;margin-bottom:7px">LIVE SCORE // +1 PER SECOND ALIVE</div><div id="scoreRows">Waiting for match…</div></div>
  <div id="bottomhelp">W / ↑ DRIVE &nbsp; • &nbsp; S / ↓ REVERSE &nbsp; • &nbsp; A / D STEER &nbsp; • &nbsp; SPACE JUMP &nbsp; • &nbsp; E DRIFT &nbsp; • &nbsp; SHIFT BOOST &nbsp; • &nbsp; AUTO-RESPAWN // 3S IMMUNITY</div>
  <canvas id="minimap" width="150" height="150"></canvas>
  <button class="secondary" id="pauseBtn">Ⅱ</button>
@@ -52,14 +52,15 @@ button:hover{filter:brightness(1.35);box-shadow:0 0 32px #00cfff88;transform:tra
 <div id="overlay"><div class="menu">
  <div class="kicker">A THREE-DIMENSIONAL DIGITAL FRONTIER</div><h1>GRID<span>//</span><br>SURVIVOR</h1><div class="subtitle">VERTICAL ARENA // WALL-RIDE PROTOCOL</div>
  <p class="desc" id="menudesc">Create a private room or join a friend. Up to 8 human lightcycles. No bots.</p>
- <div style="display:grid;gap:10px;margin:0 auto 16px;max-width:420px"><input id="playerName" maxlength="16" placeholder="DISPLAY NAME" value="RIDER" style="padding:13px;background:#061522;border:1px solid #34778a;color:#eafaff;font:600 14px Orbitron;letter-spacing:2px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button id="createRoomBtn" type="button">CREATE ROOM</button><button id="joinRoomBtn" type="button">JOIN ROOM</button></div><input id="roomCode" maxlength="6" placeholder="ROOM CODE" style="padding:13px;text-transform:uppercase;background:#061522;border:1px solid #34778a;color:#eafaff;font:600 14px Orbitron;letter-spacing:4px;text-align:center"><div id="netStatus" style="text-align:center;color:#83cddd;font:11px Orbitron;letter-spacing:1px">CONNECTING TO MULTIPLAYER…</div><div id="roomPanel" style="display:none;text-align:center;border:1px solid #24566b;padding:12px"><div style="font:12px Orbitron;color:#8deeff">ROOM <strong id="roomCodeLabel"></strong></div><div id="playerList" style="margin:10px 0;color:#c6eaf3;font-size:15px"></div><button id="hostStartBtn" type="button" style="width:100%">START MATCH</button></div></div>
+ <div style="display:grid;gap:10px;margin:0 auto 16px;max-width:420px"><input id="playerName" maxlength="16" placeholder="DISPLAY NAME" value="RIDER" style="padding:13px;background:#061522;border:1px solid #34778a;color:#eafaff;font:600 14px Orbitron;letter-spacing:2px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button id="createRoomBtn" type="button">CREATE ROOM</button><button id="joinRoomBtn" type="button">JOIN ROOM</button></div><button id="singlePlayerBtn" type="button" style="width:100%;background:linear-gradient(110deg,#087b9b,#07517c);border:1px solid #39dfff;color:#fff;padding:13px;font:700 14px Orbitron;letter-spacing:2px">SINGLE PLAYER</button><input id="roomCode" maxlength="6" placeholder="ROOM CODE" style="padding:13px;text-transform:uppercase;background:#061522;border:1px solid #34778a;color:#eafaff;font:600 14px Orbitron;letter-spacing:4px;text-align:center"><div id="netStatus" style="text-align:center;color:#83cddd;font:11px Orbitron;letter-spacing:1px">CONNECTING TO MULTIPLAYER…</div><div id="roomPanel" style="display:none;text-align:center;border:1px solid #24566b;padding:12px"><div style="font:12px Orbitron;color:#8deeff">ROOM <strong id="roomCodeLabel"></strong></div><div id="playerList" style="margin:10px 0;color:#c6eaf3;font-size:15px"></div><button id="hostStartBtn" type="button" style="width:100%">START MATCH</button></div></div>
  <div class="controls">
   <div class="control"><span class="key">W</span><span class="key">↑</span> Accelerate</div>
   <div class="control"><span class="key">S</span><span class="key">↓</span> Reverse</div>
   <div class="control"><span class="key">A</span><span class="key">←</span> Steer left</div>
   <div class="control"><span class="key">D</span><span class="key">→</span> Steer right</div>
   <div class="control"><span class="key">SPACE</span> Jump</div>
-  <div class="control"><span class="key">E</span> Drift</div>
+  <div class="control"><span class="key">Q</span> Drift left</div>
+  <div class="control"><span class="key">E</span> Drift right</div>
   <div class="control"><span class="key">SHIFT</span> Boost</div>
   <div class="control"><span class="key">C</span> Switch camera</div>
  </div>
@@ -67,7 +68,7 @@ button:hover{filter:brightness(1.35);box-shadow:0 0 32px #00cfff88;transform:tra
  <div id="loadingStatus" style="text-align:center;color:#6adff3;font:600 11px Orbitron;letter-spacing:2px;margin:0 0 10px">BUILDING ARENA…</div>
  <button class="primary" id="startBtn" disabled style="display:none">ENTER THE GRID</button>
  <div class="menurow"><button class="secondary" id="cameraBtn">CAMERA: CHASE</button></div>
- <div style="text-align:center;color:#527f91;font:10px Orbitron;letter-spacing:2px;margin-top:20px">JUMP: SPACE  //  DRIFT: E  //  BOOST: SHIFT  //  PICK UP THE GRID'S POWER CORES</div>
+ <div style="text-align:center;color:#527f91;font:10px Orbitron;letter-spacing:2px;margin-top:20px">JUMP: SPACE  //  Q LEFT DRIFT  //  E RIGHT DRIFT  //  RMB ORBIT CAMERA  //  BOOST: SHIFT  //  PICK UP THE GRID'S POWER CORES</div>
 </div></div>
 <div id="toast"></div>
 <script type="importmap">
@@ -78,14 +79,15 @@ import * as THREE from 'three';
 
 const $=id=>document.getElementById(id);
 let renderer,scene,camera,clock,player,cycles=[],trails=[],running=false,paused=false,gameOver=false,graceRemaining=0,respawnRemaining=0,immunityRemaining=0,countdownRemaining=0,countdownShown=0;
-let chaseCamera=true,elapsed=0,kills=0,boost=100,arenaSize=92,gridY=.02;
+let chaseCamera=true,manualCamera=false,cameraDragging=false,lastPointerX=0,lastPointerY=0,cameraOrbitYaw=0,cameraOrbitPitch=.28,cameraOrbitDistance=15;
+let elapsed=0,kills=0,boost=100,arenaSize=92,gridY=.02;
 let pickups=[],worldReady=false,playerYaw=0,cameraVelocity=new THREE.Vector3(),cameraOrbit=0,jumpPressed=false;
 const cameraHeading=new THREE.Vector3(0,0,-1),cameraLook=new THREE.Vector3(),cameraPos=new THREE.Vector3();let cameraReady=false;
 
 const keys={},up=new THREE.Vector3(0,1,0),tempV=new THREE.Vector3();
 // Online room transport: the server relays authoritative roster/start events and player snapshots.
 const SERVER_URL=(new URLSearchParams(location.search).get('server')||'wss://tron-legacy.onrender.com').replace(/\/$/,'');
-let socket=null,netReady=false,selfId=null,roomCode='',isHost=false,matchRoster=[],lastNetSend=0,remoteById=new Map(),lastRemoteTrail=0;
+let socket=null,netReady=false,selfId=null,roomCode='',isHost=false,matchRoster=[],lastNetSend=0,remoteById=new Map(),lastRemoteTrail=0,scoreRows=[],matchDuration=180,soloMode=false;
 function netStatus(s){$('netStatus').textContent=s;}
 function sendNet(type,data={}){if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...data}));}
 function connectNet(){try{socket=new WebSocket(SERVER_URL);socket.onopen=()=>{netReady=true;netStatus('ONLINE // CREATE OR JOIN A ROOM');$('createRoomBtn').disabled=false;$('joinRoomBtn').disabled=false;};socket.onclose=()=>{netReady=false;netStatus('DISCONNECTED — CHECK SERVER URL');};socket.onerror=()=>netStatus('SERVER CONNECTION FAILED');socket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}handleNet(m)};}catch(e){netStatus('INVALID SERVER URL');}}
@@ -97,12 +99,26 @@ function handleNet(m){
  if(m.type==='started'){matchRoster=m.players;startOnlineMatch();return;}
  if(m.type==='state'&&running){applyRemoteState(m);return;}
  if(m.type==='left'){const c=remoteById.get(m.id);if(c){eliminate(c);remoteById.delete(m.id);}return;}
- if(m.type==='ended'){netStatus('ROOM CLOSED');}
+ if(m.type==='scores'){scoreRows=m.scores||[];renderScores();const me=scoreRows.find(p=>p.id===selfId);if(me)$('score').textContent=String(me.score||0).padStart(3,'0');if(Number.isFinite(m.remaining))elapsed=Math.max(0,matchDuration-m.remaining);return;}
+ if(m.type==='ended'){scoreRows=m.scores||scoreRows;renderScores();finish(m);return;}
 }
-function renderRoster(){ $('playerList').innerHTML=matchRoster.map(p=>`${p.name}${p.id===selfId?' (YOU)':''}${p.id===matchRoster[0]?.id?' ★':''}`).join('<br>')+`<br><small>${matchRoster.length}/8 PLAYERS</small>`; }
+function renderRoster(){ $('playerList').innerHTML=matchRoster.map(p=>`${p.name}${p.id===selfId?' (YOU)':''}${p.id===matchRoster[0]?.id?' ★':''}`).join('<br>')+`<br><small>${matchRoster.length}/8 PLAYERS // 3 MIN MATCH</small>`; }
+function renderScores(){const rows=[...scoreRows].sort((a,b)=>(b.score||0)-(a.score||0));$('scoreRows').innerHTML=rows.map((p,i)=>`${i+1}. ${String(p.name||'RIDER').replace(/[&<>"']/g,'')} — <b>${p.score||0}</b>${p.id===selfId?' (YOU)':''}`).join('<br>')||'Waiting for scores…';}
 function createRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('create',{name:$('playerName').value.trim()||'RIDER'});}
 function joinRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('join',{code:$('roomCode').value.trim().toUpperCase(),name:$('playerName').value.trim()||'RIDER'});}
-function startOnlineMatch(){if(!worldReady)return;resetGame(matchRoster);updateCamera(.2);running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;showMessage('5');}
+function startOnlineMatch(){if(!worldReady)return;soloMode=false;manualCamera=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';matchDuration=180;updateCamera(.2);running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;showMessage('5');}
+function startSinglePlayer(){
+ if(!worldReady)return;
+ soloMode=true;isHost=false;roomCode='';matchRoster=[];remoteById.clear();
+ const soloId='solo-'+Math.random().toString(36).slice(2,8);
+ const spawn={x:-42,y:0,z:42,layer:0,dir:[0,0,-1]};
+ const roster=[{id:soloId,name:($('playerName').value.trim()||'RIDER'),spawn}];
+ selfId=soloId;manualCamera=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;
+ resetGame(roster,true);scoreRows=[{id:soloId,name:roster[0].name,score:0}];renderScores();
+ $('score').textContent='000';$('rivals').textContent='00';matchDuration=180;updateCamera(.2);
+ running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';
+ clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;showMessage('5');
+}
 function applyRemoteState(m){for(const s of m.players||[]){if(s.id===selfId)continue;let c=remoteById.get(s.id);if(!c)continue;c.root.position.set(s.x,s.y,s.z);c.yaw=s.yaw;c.dir.set(-Math.sin(c.yaw),0,-Math.cos(c.yaw));c.root.rotation.y=c.yaw;c.alive=s.alive;c.root.visible=!!s.alive;if(s.alive)addTrail(c);}}
 function sendPlayerState(){if(!running||!player||!socket||socket.readyState!==WebSocket.OPEN)return;sendNet('state',{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z,yaw:player.yaw,alive:player.alive,boost:boost});}
 
@@ -171,7 +187,7 @@ function buildWorld(){
  scene.background=new THREE.Color(0x000000);scene.fog=null;
  const deckMat=new THREE.MeshBasicMaterial({color:0x05090f,side:THREE.DoubleSide});
  ramps.length=0;
- const rampWidth=8.5,rampLength=27,half=75;
+ const rampWidth=10.5,rampLength=27,half=75;
  function scatterSet(from,to,y1,y2){
   const chosen=[];let attempts=0;
   while(chosen.length<3&&attempts++<1200){
@@ -205,7 +221,7 @@ function buildWorld(){
    const ux=(r.x2-r.x1)/rampLengthForBuild(r),uz=(r.z2-r.z1)/rampLengthForBuild(r);
    const inset=3.5;
    return {x:r.x2-ux*inset,z:r.z2-uz*inset,
-    hx:r.axis==='x'?7.0:6.25,hz:r.axis==='z'?7.0:6.25};
+    hx:r.axis==='x'?10.5:9.5,hz:r.axis==='z'?10.5:9.5};
   });
   const cuts=[-size/2,size/2];
   for(const h of holes){cuts.push(h.x-h.hx,h.x+h.hx);}
@@ -289,7 +305,7 @@ function makeCycle(color,isPlayer=false,name='PROGRAM'){
  for(const z of [-1.05,1.0]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.43,.09,8,24),neon);wheel.rotation.y=Math.PI/2;wheel.position.set(0,.48,z);root.add(wheel);const hub=new THREE.Mesh(new THREE.SphereGeometry(.16,10,10),bodyMat);hub.position.set(0,.48,z);root.add(hub);}
  const light=new THREE.PointLight(color,2.2,9);light.position.set(0,1.4,0);root.add(light);
  return {root,color,isPlayer,name,alive:true,dir:new THREE.Vector3(0,0,-1),speed:isPlayer?18:13.5,currentSpeed:0,turnCooldown:0,trailPoints:[],lastTrail:null,boosting:false,aiTimer:0,decision:Math.random()*1.2,
- yaw:0,steer:0,verticalVelocity:0,jumpHeight:0,grounded:true,jumpLock:0,driftAmount:0,shield:0,overdrive:0};
+ yaw:0,steer:0,verticalVelocity:0,jumpHeight:0,grounded:true,jumpLock:0,driftAmount:0,driftDirection:0,shield:0,overdrive:0};
 }
 const trailGeo=new THREE.BoxGeometry(.62,.13,2.15);
  function addTrail(c){
@@ -299,20 +315,21 @@ const trailGeo=new THREE.BoxGeometry(.62,.13,2.15);
   mesh.position.copy(p);mesh.rotation.y=Math.atan2(c.dir.x,c.dir.z);mesh.userData.owner=c;mesh.userData.layer=deckLayerFromHeight(c.root.position.y);scene.add(mesh);trails.push(mesh);c.lastTrail=p;
   if(trails.length>520){const old=trails.shift();scene.remove(old);old.material.dispose();}
  }
- function resetGame(roster=matchRoster){
+ function resetGame(roster=matchRoster,solo=false){
  for(const c of cycles)scene.remove(c.root);cycles=[];remoteById.clear();for(const t of trails)scene.remove(t);trails=[];for(const p of pickups)p.group.visible=true;
  elapsed=0;kills=0;boost=100;graceRemaining=0;respawnRemaining=0;immunityRemaining=0;countdownRemaining=5;countdownShown=5;gameOver=false;paused=false;cameraReady=false;cameraHeading.set(0,0,-1);cameraVelocity.set(0,0,0);playerYaw=0;
  const palette=[COLORS.player,COLORS.red,COLORS.orange,COLORS.purple,COLORS.green,0xffe45e,0x7c75ff,0xff7bd5];
- const local=(roster||[]).find(p=>p.id===selfId);
+ const local=solo?(roster||[])[0]:(roster||[]).find(p=>p.id===selfId);
  if(!local){toast('NOT IN ROOM');return;}
  roster.forEach((p,i)=>{
-  const c=makeCycle(palette[i%palette.length],p.id===selfId,p.name);c.netId=p.id;c.remote=p.id!==selfId;
+  const isLocal=solo||p.id===selfId;
+  const c=makeCycle(palette[i%palette.length],isLocal,p.name);c.netId=p.id;c.remote=!isLocal;
   c.root.position.set(p.spawn.x,p.spawn.y,p.spawn.z);c.spawnLayer=p.spawn.layer;c.dir.set(...p.spawn.dir);c.yaw=Math.atan2(-c.dir.x,-c.dir.z);c.root.rotation.y=c.yaw;
   c.verticalVelocity=0;c.jumpHeight=0;c.grounded=true;c.rampLaunchCooldown=0;c.currentSpeed=0;
   if(c.isPlayer){player=c;c.shield=0;c.overdrive=0;}else remoteById.set(p.id,c);
   cycles.push(c);
  });
- $('kills').textContent='00';$('rivals').textContent=String(Math.max(0,roster.length-1)).padStart(2,'0');$('timer').textContent='00:00';
+ $('score').textContent='000';$('rivals').textContent=String(Math.max(0,roster.length-1)).padStart(2,'0');$('timer').textContent='03:00';
 }
 function deckLayerFromHeight(y){return y<5?0:(y<15?1:2);}
 function turn(c,dir){if(c.turnCooldown>0)return;const old=c.dir.clone();c.dir.set(-old.z*dir,0,old.x*dir);c.root.rotation.y=Math.atan2(-c.dir.x,-c.dir.z);c.turnCooldown=.16;}
@@ -362,7 +379,8 @@ function update(dt){
  // Smooth motorcycle-style steering: yaw changes continuously rather than snapping 90 degrees.
  const steer=(left?1:0)-(right?1:0);
  player.steer=THREE.MathUtils.damp(player.steer,steer,11,dt);
- const drifting=!!keys.KeyE;
+ const driftDirection=(keys.KeyE?1:0)-(keys.KeyQ?1:0);
+ const drifting=driftDirection!==0;player.driftDirection=driftDirection;
  player.driftAmount=THREE.MathUtils.damp(player.driftAmount,drifting?1:0,drifting?7:4,dt);
  player.yaw+=player.steer*(drifting?3.25:2.35)*dt;
  player.dir.set(-Math.sin(player.yaw),0,-Math.cos(player.yaw)).normalize();
@@ -398,7 +416,7 @@ function update(dt){
   let moveX=c.dir.x,moveZ=c.dir.z;
   if(c.isPlayer&&c.driftAmount>.01){
    const sideX=Math.cos(c.yaw),sideZ=-Math.sin(c.yaw);
-   const slip=(c.steer||0)*c.driftAmount*.72;
+   const slip=(c.driftDirection||0)*c.driftAmount*.82;
    moveX+=sideX*slip;moveZ+=sideZ*slip;
    const mag=Math.hypot(moveX,moveZ)||1;moveX/=mag;moveZ/=mag;
   }
@@ -444,10 +462,11 @@ function update(dt){
   else if((!c.isPlayer||Math.abs(sp)>.05)&&Math.random()<.38)addTrail(c);
  }
  $('kills').textContent=String(kills).padStart(2,'0');$('rivals').textContent=String(cycles.filter(c=>c.remote&&c.alive).length).padStart(2,'0');
- const m=Math.floor(elapsed/60),s=Math.floor(elapsed%60);$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
- if(performance.now()-lastNetSend>50){lastNetSend=performance.now();sendPlayerState();}
+ const remaining=Math.max(0,matchDuration-elapsed);const m=Math.floor(remaining/60),s=Math.floor(remaining%60);$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+ if(soloMode){const soloScore=scoreRows[0];if(soloScore){soloScore.score=Math.floor(elapsed);$('score').textContent=String(soloScore.score).padStart(3,'0');renderScores();}if(remaining<=0){finish({scores:scoreRows,reason:'time'});return;}}
+ if(performance.now()-lastNetSend>50){lastNetSend=performance.now();if(!soloMode)sendPlayerState();}
  updateCamera(dt);drawMap();
- if(cycles.filter(c=>c.remote&&c.alive).length===0){finish(true);}
+ // Online completion is server-controlled; solo completion is driven by its timer.
 }
 function eliminate(c){
  if(!c.alive)return;c.alive=false;scene.remove(c.root);
@@ -476,6 +495,17 @@ function respawnPlayer(){
 }
 function updateCamera(dt){
  const p=player.root.position,d=player.dir;
+ if(manualCamera){
+  const angle=player.yaw+Math.PI+cameraOrbitYaw;
+  const cp=Math.cos(cameraOrbitPitch),sp=Math.sin(cameraOrbitPitch);
+  const offset=new THREE.Vector3(Math.sin(angle)*cp*cameraOrbitDistance,sp*cameraOrbitDistance+2.2,Math.cos(angle)*cp*cameraOrbitDistance);
+  const desired=p.clone().add(offset);
+  const look=p.clone().add(new THREE.Vector3(0,1.35,0));
+  if(!cameraReady){camera.position.copy(desired);cameraReady=true;}
+  camera.position.lerp(desired,1-Math.exp(-dt*10));camera.up.set(0,1,0);camera.lookAt(look);
+  camera.fov=THREE.MathUtils.damp(camera.fov,player.boosting?76:70,4,dt);camera.updateProjectionMatrix();
+  return;
+ }
  cameraHeading.lerp(d,1-Math.exp(-dt*4.2)).normalize();
  const slope=terrainSlope(p.x,p.z,p.y),upVec=new THREE.Vector3(-slope.dx,1,-slope.dz).normalize();
  if(chaseCamera){
@@ -505,9 +535,7 @@ function drawMap(){
 }
 function showMessage(t){$('message').textContent=t;$('message').style.opacity=1;setTimeout(()=>$('message').style.opacity=0,1100);}
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=>$('toast').style.opacity=0,1300);}
-function finish(win){gameOver=true;running=false;$('overlay').style.display='flex';$('menudesc').textContent=win?'You own this sector. Every rival program has been derezzed.':'Your lightcycle has been derezzed. The Grid remembers.';
- $('endstats').style.display='block';$('endstats').textContent=`${win?'SECTOR CLEARED':'RUN TERMINATED'}  //  ELIMINATIONS: ${kills}  //  SURVIVAL: ${$('timer').textContent}`;
- $('startBtn').textContent='RUN IT BACK';}
+function finish(result={}){gameOver=true;running=false;paused=false;const rows=[...(result.scores||scoreRows)].sort((a,b)=>(b.score||0)-(a.score||0));scoreRows=rows;renderScores();const winner=rows[0];const reason=soloMode?'SOLO RUN COMPLETE // TIME EXPIRED':(result.reason==='player_left'?'MATCH ENDED // A PLAYER LEFT':'TIME EXPIRED // FINAL SCORES');$('overlay').style.display='flex';$('menudesc').textContent=winner?`${winner.name} wins with ${winner.score||0} points.`:'Match ended.';$('endstats').style.display='block';$('endstats').innerHTML=`<div style="margin-bottom:12px;color:#65eaff">${reason}</div>`+rows.map((p,i)=>`${i+1}. ${String(p.name||'RIDER').replace(/[&<>"']/g,'')} — ${p.score||0} POINTS`).join('<br>')+`<br><br>TOP SCORE WINS // SURVIVAL: ${$('timer').textContent}`;$('startBtn').textContent='BACK TO LOBBY';$('startBtn').style.display='none';$('hostStartBtn').style.display='none';$('singlePlayerBtn').style.display='block';$('createRoomBtn').disabled=false;$('joinRoomBtn').disabled=false;}
 function togglePause(){if(!running||gameOver)return;paused=!paused;$('overlay').style.display=paused?'flex':'none';$('menudesc').textContent=paused?'The Grid is suspended. Take a breath, then return to the run.':'Outlast the other programs. Every cycle leaves a permanent wall of light.';$('startBtn').textContent=paused?'RESUME RUN':'ENTER THE GRID';$('endstats').style.display='none';}
 function start(){if(paused){paused=false;$('overlay').style.display='none';return;}if(isHost)sendNet('start');}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
@@ -520,15 +548,32 @@ window.addEventListener('keydown',e=>{
  keys[e.code]=true;
  if(e.code==='Space'&&!e.repeat)jumpPressed=true;
  if(e.repeat)return;
- if(e.code==='KeyC'){chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');toast(chaseCamera?'CHASE CAMERA':'COCKPIT CAMERA');}
+ if(e.code==='KeyC'){manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');toast(chaseCamera?'CHASE CAMERA':'COCKPIT CAMERA');}
  if(e.code==='KeyP'||e.code==='Escape')togglePause();
 });
 window.addEventListener('keyup',e=>{if(isTextEntryTarget(e.target))return;keys[e.code]=false;});
 // Prevent a held driving key from sticking when the player clicks into a text field.
 document.querySelectorAll('input, textarea, select').forEach(el=>el.addEventListener('focus',()=>{for(const k of Object.keys(keys))keys[k]=false;}));
 window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;});
-$('startBtn').addEventListener('click',start);$('pauseBtn').addEventListener('click',togglePause);$('createRoomBtn').addEventListener('click',createRoom);$('joinRoomBtn').addEventListener('click',joinRoom);$('hostStartBtn').addEventListener('click',()=>sendNet('start'));
-$('cameraBtn').addEventListener('click',()=>{chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');});
+$('startBtn').addEventListener('click',start);$('pauseBtn').addEventListener('click',togglePause);$('createRoomBtn').addEventListener('click',createRoom);$('joinRoomBtn').addEventListener('click',joinRoom);$('hostStartBtn').addEventListener('click',()=>sendNet('start'));$('singlePlayerBtn').addEventListener('click',startSinglePlayer);
+$('cameraBtn').addEventListener('click',()=>{manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');});
+
+
+// Hold the right mouse button and drag to orbit the camera freely around the cycle.
+window.addEventListener('contextmenu',e=>{if(e.button===2)e.preventDefault();});
+window.addEventListener('pointerdown',e=>{
+ if(e.button!==2||!running||paused||gameOver)return;
+ e.preventDefault();cameraDragging=true;manualCamera=true;lastPointerX=e.clientX;lastPointerY=e.clientY;
+ $('cameraBtn').textContent='CAMERA: FREE ORBIT';
+});
+window.addEventListener('pointermove',e=>{
+ if(!cameraDragging)return;
+ const dx=e.clientX-lastPointerX,dy=e.clientY-lastPointerY;lastPointerX=e.clientX;lastPointerY=e.clientY;
+ cameraOrbitYaw-=dx*.006;cameraOrbitPitch=clamp(cameraOrbitPitch+dy*.005,-.12,1.15);
+});
+window.addEventListener('pointerup',e=>{if(e.button===2)cameraDragging=false;});
+window.addEventListener('pointercancel',()=>cameraDragging=false);
+window.addEventListener('wheel',e=>{if(!manualCamera||!running)return;cameraOrbitDistance=clamp(cameraOrbitDistance+Math.sign(e.deltaY)*1.2,6,32);},{passive:true});
 
 init();connectNet();
 </script>
