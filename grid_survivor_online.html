@@ -113,7 +113,7 @@ function startSinglePlayer(){
  // controls are received by the game immediately.
  if(document.activeElement && typeof document.activeElement.blur==='function') document.activeElement.blur();
  if(!worldReady)return;
- soloMode=true;isHost=false;roomCode='';matchRoster=[];remoteById.clear();cameraReady=false;player.root?.visible&&(player.root.visible=true);
+ soloMode=true;isHost=false;roomCode='';matchRoster=[];remoteById.clear();cameraReady=false;
  const soloId='solo-'+Math.random().toString(36).slice(2,8);
  const spawn={x:-42,y:0,z:42,layer:0,dir:[0,0,-1]};
  const roster=[{id:soloId,name:($('playerName').value.trim()||'RIDER'),spawn}];
@@ -580,8 +580,8 @@ document.querySelectorAll('input, textarea, select').forEach(el=>el.addEventList
 window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;});
 // Also clear held controls whenever the arena starts or resumes.
 function clearDriveKeys(){for(const k of Object.keys(keys))keys[k]=false;jumpPressed=false;}
-$('singlePlayerBtn').addEventListener('click',()=>{clearDriveKeys();});
-$('startBtn').addEventListener('click',start);$('pauseBtn').addEventListener('click',togglePause);$('createRoomBtn').addEventListener('click',createRoom);$('joinRoomBtn').addEventListener('click',joinRoom);$('hostStartBtn').addEventListener('click',()=>sendNet('start'));$('singlePlayerBtn').addEventListener('click',startSinglePlayer);
+$('startBtn').addEventListener('click',start);$('pauseBtn').addEventListener('click',togglePause);$('createRoomBtn').addEventListener('click',createRoom);$('joinRoomBtn').addEventListener('click',joinRoom);$('hostStartBtn').addEventListener('click',()=>sendNet('start'));
+$('singlePlayerBtn').addEventListener('click',()=>{clearDriveKeys();try{startSinglePlayer();}catch(err){console.error('Single-player start failed:',err);netStatus('SINGLE PLAYER ERROR — CHECK CONSOLE');toast('SINGLE PLAYER FAILED TO START');}});
 $('cameraBtn').addEventListener('click',()=>{manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');});
 
 
