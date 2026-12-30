@@ -511,27 +511,24 @@ function updateCamera(dt){
   return;
  }
  cameraHeading.lerp(d,1-Math.exp(-dt*4.2)).normalize();
- const slope=terrainSlope(p.x,p.z,p.y),upVec=new THREE.Vector3(-slope.dx,1,-slope.dz).normalize();
+ // Camera elevation is measured in WORLD vertical, never from terrainSlope.
+ // Ramp edges can produce extreme local slope estimates; using those vectors
+ // for the camera was moving it sideways and aiming it away from the bike.
+ const worldUp=new THREE.Vector3(0,1,0);
  if(chaseCamera){
-  // Keep the chase camera clearly above the active deck. The old low angle
-  // looked almost horizontally across the arena, so small orbit/terrain changes
-  // could put the bike outside the frame and make most of the floor disappear.
-  const desired=p.clone().addScaledVector(cameraHeading,-10.5).add(upVec.clone().multiplyScalar(12.5));
-  const look=p.clone().addScaledVector(cameraHeading,6.0).add(upVec.clone().multiplyScalar(.65));
+  const desired=p.clone().addScaledVector(cameraHeading,-11.5).addScaledVector(worldUp,9.0);
+  const look=p.clone().addScaledVector(cameraHeading,4.0).addScaledVector(worldUp,1.0);
   if(!cameraReady){camera.position.copy(desired);cameraPos.copy(desired);cameraLook.copy(look);cameraReady=true;}
-  const stiffness=1-Math.exp(-dt*6.5);
-  cameraPos.lerp(desired,stiffness);cameraLook.lerp(look,1-Math.exp(-dt*7.5));
-  camera.position.copy(cameraPos);
-  // World-up avoids camera roll when driving across ramps or turning sharply.
-  camera.up.set(0,1,0);camera.lookAt(cameraLook);
-  camera.fov=THREE.MathUtils.damp(camera.fov,player.boosting?76:62,3,dt);camera.updateProjectionMatrix();
+  cameraPos.lerp(desired,1-Math.exp(-dt*7.5));
+  cameraLook.lerp(look,1-Math.exp(-dt*9.0));
+  camera.position.copy(cameraPos);camera.up.copy(worldUp);camera.lookAt(cameraLook);
+  camera.fov=THREE.MathUtils.damp(camera.fov,player.boosting?74:64,3,dt);camera.updateProjectionMatrix();
  }else{
-  // Cockpit view remains low, but is kept just above the cycle's deck.
-  const desired=p.clone().add(upVec.clone().multiplyScalar(2.65)).addScaledVector(cameraHeading,1.15);
-  const look=p.clone().addScaledVector(cameraHeading,25).add(upVec.clone().multiplyScalar(1.1));
+  const desired=p.clone().addScaledVector(worldUp,2.7).addScaledVector(cameraHeading,1.15);
+  const look=p.clone().addScaledVector(cameraHeading,25).addScaledVector(worldUp,1.1);
   if(!cameraReady){camera.position.copy(desired);cameraPos.copy(desired);cameraLook.copy(look);cameraReady=true;}
   cameraPos.lerp(desired,1-Math.exp(-dt*9));cameraLook.lerp(look,1-Math.exp(-dt*8));
-  camera.position.copy(cameraPos);camera.up.set(0,1,0);camera.lookAt(cameraLook);
+  camera.position.copy(cameraPos);camera.up.copy(worldUp);camera.lookAt(cameraLook);
   camera.fov=THREE.MathUtils.damp(camera.fov,72,4,dt);camera.updateProjectionMatrix();
  }
 }
