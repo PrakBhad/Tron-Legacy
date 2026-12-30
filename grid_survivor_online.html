@@ -45,7 +45,7 @@ button:hover{filter:brightness(1.35);box-shadow:0 0 32px #00cfff88;transform:tra
  <div class="topbar"><div class="brand">GRID<span style="color:#39eaff">//</span>SURVIVOR<small>PROGRAM // ARENA 07</small></div>
  <div class="stats"><div class="stat"><label>SCORE</label><strong id="score">000</strong></div><div class="stat"><label>RIVALS</label><strong id="rivals">04</strong></div><div class="stat"><label>TIME</label><strong id="timer">00:00</strong></div></div></div>
  <div id="status">SYSTEM ONLINE</div><div id="message"></div><div id="scoreboard" style="position:absolute;top:145px;left:20px;min-width:170px;padding:10px 12px;background:rgba(1,10,22,.72);border:1px solid rgba(65,190,220,.3);font:11px Orbitron;letter-spacing:1px;color:#c9f7ff"><div style="color:#6adff3;margin-bottom:7px">LIVE SCORE // +1 PER SECOND ALIVE</div><div id="scoreRows">Waiting for match…</div></div>
- <div id="bottomhelp">W / ↑ DRIVE &nbsp; • &nbsp; S / ↓ REVERSE &nbsp; • &nbsp; A / D STEER &nbsp; • &nbsp; SPACE JUMP &nbsp; • &nbsp; E DRIFT &nbsp; • &nbsp; SHIFT BOOST &nbsp; • &nbsp; AUTO-RESPAWN // 3S IMMUNITY</div>
+ <div id="bottomhelp">W / ↑ DRIVE &nbsp; • &nbsp; S / ↓ REVERSE &nbsp; • &nbsp; A / D STEER &nbsp; • &nbsp; SPACE JUMP &nbsp; • &nbsp; Q LEFT DRIFT / E RIGHT DRIFT &nbsp; • &nbsp; SHIFT BOOST &nbsp; • &nbsp; AUTO-RESPAWN // 3S IMMUNITY</div>
  <canvas id="minimap" width="150" height="150"></canvas>
  <button class="secondary" id="pauseBtn">Ⅱ</button>
 </div>
@@ -372,17 +372,17 @@ function update(dt){
   countdownRemaining=Math.max(0,countdownRemaining-dt);
   const shown=Math.ceil(countdownRemaining);
   if(shown>0&&shown!==countdownShown){countdownShown=shown;showMessage(String(shown));}
-  if(countdownRemaining===0){for(const k of Object.keys(keys))keys[k]=false;jumpPressed=false;showMessage('DRIVE!');}
+  if(countdownRemaining===0){jumpPressed=false;showMessage('DRIVE!');}
   updateCamera(dt);drawMap();return;
  }
  elapsed+=dt;graceRemaining=Math.max(0,graceRemaining-dt);immunityRemaining=Math.max(0,immunityRemaining-dt);player.turnCooldown=Math.max(0,player.turnCooldown-dt);
  if(respawnRemaining>0){respawnRemaining=Math.max(0,respawnRemaining-dt);if(respawnRemaining===0)respawnPlayer();updateCamera(dt);drawMap();if(performance.now()-lastNetSend>50){lastNetSend=performance.now();sendPlayerState();}return;}
  if(immunityRemaining>0)player.root.visible=(Math.floor(immunityRemaining*9)%2)===0;else player.root.visible=true;
- const left=keys.ArrowLeft||keys.KeyA,right=keys.ArrowRight||keys.KeyD;
+ const left=keys.ArrowLeft||keys.KeyA||keys.a,right=keys.ArrowRight||keys.KeyD||keys.d;
  // Smooth motorcycle-style steering: yaw changes continuously rather than snapping 90 degrees.
  const steer=(left?1:0)-(right?1:0);
  player.steer=THREE.MathUtils.damp(player.steer,steer,11,dt);
- const driftDirection=(keys.KeyE?1:0)-(keys.KeyQ?1:0);
+ const driftDirection=(keys.KeyE||keys.e?1:0)-(keys.KeyQ||keys.q?1:0);
  const drifting=driftDirection!==0;player.driftDirection=driftDirection;
  player.driftAmount=THREE.MathUtils.damp(player.driftAmount,drifting?1:0,drifting?7:4,dt);
  player.yaw+=player.steer*(drifting?3.25:2.35)*dt;
@@ -393,8 +393,8 @@ function update(dt){
  jumpPressed=false;
  // Input-driven throttle with inertia: releasing the keys removes engine power,
  // but the bike coasts and gradually loses speed instead of stopping instantly.
- const forwardHeld=!!(keys.ArrowUp||keys.KeyW);
- const reverseHeld=!!(keys.ArrowDown||keys.KeyS);
+ const forwardHeld=!!(keys.ArrowUp||keys.KeyW||keys.w);
+ const reverseHeld=!!(keys.ArrowDown||keys.KeyS||keys.s);
  let targetSpeed=forwardHeld?18:(reverseHeld?-9:0);
  const activeRamp=ramps.find(r=>{const q=rampCoords(r,player.root.position.x,player.root.position.z);return q.t>=-.03&&q.t<=1.03&&q.lateral<r.width*.62;});
  const rampDot=activeRamp?player.dir.x*((activeRamp.x2-activeRamp.x1)/rampLengthFor(activeRamp))+player.dir.z*((activeRamp.z2-activeRamp.z1)/rampLengthFor(activeRamp)):0;
@@ -544,17 +544,26 @@ function start(){if(paused){paused=false;$('overlay').style.display='none';retur
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);if(running&&!paused&&!gameOver){/* subtle engine hum is intentionally omitted */}renderer.render(scene,camera);}
 function isTextEntryTarget(target){return !!target && (target.isContentEditable || target.matches('input, textarea, select, [contenteditable="true"]'));}
-window.addEventListener('keydown',e=>{
- // Let the browser handle all typing inside name and room-code fields.
+// Capture controls at document level so focus on the menu button/canvas cannot swallow driving input.
+function setDriveKey(e,down){
+ const code=e.code||''; const key=(e.key||'').toLowerCase();
+ const aliases={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',q:'KeyQ',e:'KeyE',arrowup:'ArrowUp',arrowdown:'ArrowDown',arrowleft:'ArrowLeft',arrowright:'ArrowRight',' ':'Space'};
+ const normalized=code||aliases[key];
+ if(!normalized)return;
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(normalized))e.preventDefault();
+ keys[normalized]=down;
+ // Also retain letter aliases for browsers/keyboards that report key but not code.
+ if(key)keys[key]=down;
+ if(down&&normalized==='Space'&&!e.repeat)jumpPressed=true;
+}
+document.addEventListener('keydown',e=>{
  if(isTextEntryTarget(e.target))return;
- if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
- keys[e.code]=true;
- if(e.code==='Space'&&!e.repeat)jumpPressed=true;
+ setDriveKey(e,true);
  if(e.repeat)return;
- if(e.code==='KeyC'){manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');toast(chaseCamera?'CHASE CAMERA':'COCKPIT CAMERA');}
+ if(e.code==='KeyC'||e.key?.toLowerCase()==='c'){manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');toast(chaseCamera?'CHASE CAMERA':'COCKPIT CAMERA');}
  if(e.code==='KeyP'||e.code==='Escape')togglePause();
-});
-window.addEventListener('keyup',e=>{keys[e.code]=false;});
+},true);
+document.addEventListener('keyup',e=>setDriveKey(e,false),true);
 // Prevent a held driving key from sticking when the player clicks into a text field.
 document.querySelectorAll('input, textarea, select').forEach(el=>el.addEventListener('focus',()=>{for(const k of Object.keys(keys))keys[k]=false;}));
 window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;});
