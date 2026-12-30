@@ -493,8 +493,21 @@ function togglePause(){if(!running||gameOver)return;paused=!paused;$('overlay').
 function start(){if(paused){paused=false;$('overlay').style.display='none';return;}if(isHost)sendNet('start');}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);if(running&&!paused&&!gameOver){/* subtle engine hum is intentionally omitted */}renderer.render(scene,camera);}
-window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyE'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='Space'&&!e.repeat)jumpPressed=true;if(e.repeat)return;if(e.code==='KeyC'){chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');toast(chaseCamera?'CHASE CAMERA':'COCKPIT CAMERA');}if(e.code==='KeyP'||e.code==='Escape')togglePause();});
-window.addEventListener('keyup',e=>keys[e.code]=false);
+function isTextEntryTarget(target){return !!target && (target.isContentEditable || target.matches('input, textarea, select, [contenteditable="true"]'));}
+window.addEventListener('keydown',e=>{
+ // Let the browser handle all typing inside name and room-code fields.
+ if(isTextEntryTarget(e.target))return;
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+ keys[e.code]=true;
+ if(e.code==='Space'&&!e.repeat)jumpPressed=true;
+ if(e.repeat)return;
+ if(e.code==='KeyC'){chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');toast(chaseCamera?'CHASE CAMERA':'COCKPIT CAMERA');}
+ if(e.code==='KeyP'||e.code==='Escape')togglePause();
+});
+window.addEventListener('keyup',e=>{if(isTextEntryTarget(e.target))return;keys[e.code]=false;});
+// Prevent a held driving key from sticking when the player clicks into a text field.
+document.querySelectorAll('input, textarea, select').forEach(el=>el.addEventListener('focus',()=>{for(const k of Object.keys(keys))keys[k]=false;}));
+window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;});
 $('startBtn').addEventListener('click',start);$('pauseBtn').addEventListener('click',togglePause);$('createRoomBtn').addEventListener('click',createRoom);$('joinRoomBtn').addEventListener('click',joinRoom);$('hostStartBtn').addEventListener('click',()=>sendNet('start'));
 $('cameraBtn').addEventListener('click',()=>{chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');});
 

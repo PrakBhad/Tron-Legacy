@@ -1,20 +1,137 @@
-const { WebSocketServer, WebSocket } = require('ws');
 const http = require('http');
-const server = http.createServer((req,res)=>{res.writeHead(200,{'content-type':'text/plain'});res.end('GRID//SURVIVOR multiplayer relay online');});
-const wss = new WebSocketServer({server});
-const rooms = new Map(); const clients = new Map();
-const colors = [0,1,2,3,4,5,6,7];
-function code(){let s='';do{s=Math.random().toString(36).slice(2,8).toUpperCase();}while(rooms.has(s));return s;}
-function send(ws,o){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(o));}
-function broadcast(room,o){for(const p of room.players.values())send(p.ws,o);}
-function roster(room){return [...room.players.values()].map(p=>({id:p.id,name:p.name,spawn:p.spawn}));}
-function spawn(i){const slots=[[-48,-48,0,[0,0,-1]],[0,-48,1,[1,0,0]],[48,-48,2,[0,0,1]],[-48,0,0,[-1,0,0]],[48,0,1,[0,0,-1]],[-48,48,2,[1,0,0]],[0,48,0,[0,0,1]],[48,48,1,[-1,0,0]]];const [x,z,layer,dir]=slots[i];return{x,z,layer,dir,y:layer*10-.05};}
-function leave(ws){const p=clients.get(ws);if(!p)return;const r=rooms.get(p.room);clients.delete(ws);if(!r)return;r.players.delete(p.id);r.states.delete(p.id);if(!r.players.size){rooms.delete(p.room);return;}if(r.hostId===p.id)r.hostId=r.players.keys().next().value;broadcast(r,{type:'roster',players:roster(r)});broadcast(r,{type:'left',id:p.id});}
-wss.on('connection',ws=>{const id=Math.random().toString(36).slice(2,11);clients.set(ws,{id});send(ws,{type:'welcome',id});ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch{return;}const p=clients.get(ws);if(!p)return;
- if(m.type==='create'){if(p.room)leave(ws);const c=code(),r={code:c,hostId:id,players:new Map(),started:false,states:new Map()};rooms.set(c,r);p.room=c;p.name=String(m.name||'RIDER').slice(0,16);p.spawn=spawn(0);r.players.set(id,p);send(ws,{type:'room',code:c,hostId:id,players:roster(r)});return;}
- if(m.type==='join'){const c=String(m.code||'').toUpperCase(),r=rooms.get(c);if(!r)return send(ws,{type:'error',message:'ROOM NOT FOUND'});if(r.started)return send(ws,{type:'error',message:'MATCH ALREADY STARTED'});if(r.players.size>=8)return send(ws,{type:'error',message:'ROOM IS FULL'});if(p.room)leave(ws);p.room=c;p.name=String(m.name||'RIDER').slice(0,16);p.spawn=spawn(r.players.size);r.players.set(id,p);send(ws,{type:'room',code:c,hostId:r.hostId,players:roster(r)});broadcast(r,{type:'roster',players:roster(r)});return;}
- const r=rooms.get(p.room);if(!r)return;
- if(m.type==='start'&&r.hostId===id&&!r.started){if(r.players.size<2)return send(ws,{type:'error',message:'NEED AT LEAST 2 PLAYERS'});r.started=true;broadcast(r,{type:'started',players:roster(r)});return;}
- if(m.type==='state'&&r.started){r.states.set(id,{id,x:Number(m.x)||0,y:Number(m.y)||0,z:Number(m.z)||0,yaw:Number(m.yaw)||0,alive:m.alive!==false});if(!p.lastBroadcast||Date.now()-p.lastBroadcast>40){p.lastBroadcast=Date.now();broadcast(r,{type:'state',players:[...r.states.values()]});}}
- });ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));});
-const port=process.env.PORT||8080;server.listen(port,()=>console.log(`GRID relay listening on ${port}`));
+const crypto = require('crypto');
+const { WebSocketServer, WebSocket } = require('ws');
+
+const PORT = Number(process.env.PORT || 8080);
+const MAX_PLAYERS = 8;
+const rooms = new Map();
+const clients = new Map();
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if (url.pathname === '/health' || url.pathname === '/') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify({ service: 'GRID//SURVIVOR multiplayer relay', status: 'online', rooms: rooms.size, clients: clients.size }));
+    return;
+  }
+  res.writeHead(404, { 'content-type': 'text/plain' });
+  res.end('Not found');
+});
+
+const wss = new WebSocketServer({ server });
+const normalizeCode = value => String(value || '').toUpperCase().replace(/[\s-]/g, '').replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const makeCode = () => {
+  let value;
+  do { value = crypto.randomBytes(4).toString('hex').slice(0, 6).toUpperCase(); }
+  while (rooms.has(value));
+  return value;
+};
+const send = (ws, message) => {
+  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+};
+const roster = room => [...room.players.values()].map(p => ({ id: p.id, name: p.name, spawn: p.spawn }));
+const broadcast = (room, message) => {
+  for (const p of room.players.values()) send(p.ws, message);
+};
+function spawn(index) {
+  const slots = [
+    [-48,-48,0,[0,0,-1]], [0,-48,1,[1,0,0]], [48,-48,2,[0,0,1]],
+    [-48,0,0,[-1,0,0]], [48,0,1,[0,0,-1]], [-48,48,2,[1,0,0]],
+    [0,48,0,[0,0,1]], [48,48,1,[-1,0,0]]
+  ];
+  const [x,z,layer,dir] = slots[index % slots.length];
+  return { x, z, layer, dir, y: layer * 10 - .05 };
+}
+function detach(ws, removeClient = false) {
+  const p = clients.get(ws);
+  if (!p) return;
+  const room = p.room ? rooms.get(p.room) : null;
+  if (room) {
+    room.players.delete(p.id);
+    room.states.delete(p.id);
+    if (!room.players.size) {
+      rooms.delete(room.code);
+      console.log(`[room] ${room.code} closed (empty)`);
+    } else {
+      if (room.hostId === p.id) room.hostId = room.players.keys().next().value;
+      broadcast(room, { type: 'roster', players: roster(room), hostId: room.hostId });
+      broadcast(room, { type: 'left', id: p.id });
+    }
+  }
+  p.room = null;
+  if (removeClient) clients.delete(ws);
+}
+
+wss.on('connection', ws => {
+  const id = crypto.randomBytes(8).toString('hex');
+  const player = { id, ws, name: 'RIDER', room: null, spawn: null, lastBroadcast: 0 };
+  clients.set(ws, player);
+  send(ws, { type: 'welcome', id });
+  console.log(`[connect] ${id}; clients=${clients.size}`);
+
+  ws.on('message', raw => {
+    let message;
+    try { message = JSON.parse(raw.toString()); }
+    catch { return send(ws, { type: 'error', message: 'INVALID MESSAGE' }); }
+
+    if (message.type === 'create') {
+      detach(ws, false);
+      const code = makeCode();
+      const room = { code, hostId: id, players: new Map(), states: new Map(), started: false };
+      rooms.set(code, room);
+      player.room = code;
+      player.name = String(message.name || 'RIDER').trim().slice(0, 16) || 'RIDER';
+      player.spawn = spawn(0);
+      room.players.set(id, player);
+      console.log(`[room] created ${code} by ${player.name}; rooms=${rooms.size}`);
+      return send(ws, { type: 'room', code, hostId: id, players: roster(room) });
+    }
+
+    if (message.type === 'join') {
+      const code = normalizeCode(message.code);
+      const room = rooms.get(code);
+      console.log(`[room] join attempt code=${code || '(empty)'} exists=${Boolean(room)} client=${id}`);
+      if (!code || code.length !== 6) return send(ws, { type: 'error', message: 'ENTER THE 6-CHARACTER ROOM CODE' });
+      if (!room) return send(ws, { type: 'error', message: `ROOM NOT FOUND (${code}) — CHECK THE HOST CODE AND SERVER` });
+      if (room.started) return send(ws, { type: 'error', message: 'MATCH ALREADY STARTED' });
+      if (room.players.size >= MAX_PLAYERS) return send(ws, { type: 'error', message: 'ROOM IS FULL' });
+      if (player.room) detach(ws, false);
+      player.room = code;
+      player.name = String(message.name || 'RIDER').trim().slice(0, 16) || 'RIDER';
+      player.spawn = spawn(room.players.size);
+      room.players.set(id, player);
+      console.log(`[room] ${player.name} joined ${code}; players=${room.players.size}`);
+      send(ws, { type: 'room', code, hostId: room.hostId, players: roster(room) });
+      broadcast(room, { type: 'roster', players: roster(room), hostId: room.hostId });
+      return;
+    }
+
+    const room = player.room ? rooms.get(player.room) : null;
+    if (!room) return send(ws, { type: 'error', message: 'CREATE OR JOIN A ROOM FIRST' });
+    if (message.type === 'start') {
+      if (room.hostId !== id) return send(ws, { type: 'error', message: 'ONLY THE HOST CAN START' });
+      if (room.started) return;
+      if (room.players.size < 2) return send(ws, { type: 'error', message: 'NEED AT LEAST 2 PLAYERS' });
+      room.started = true;
+      console.log(`[match] started ${room.code} with ${room.players.size} players`);
+      return broadcast(room, { type: 'started', players: roster(room) });
+    }
+    if (message.type === 'state' && room.started) {
+      room.states.set(id, {
+        id, x: Number(message.x) || 0, y: Number(message.y) || 0,
+        z: Number(message.z) || 0, yaw: Number(message.yaw) || 0,
+        alive: message.alive !== false
+      });
+      const now = Date.now();
+      if (now - player.lastBroadcast >= 40) {
+        player.lastBroadcast = now;
+        broadcast(room, { type: 'state', players: [...room.states.values()] });
+      }
+    }
+  });
+
+  ws.on('close', () => { detach(ws, true); console.log(`[disconnect] ${id}; clients=${clients.size}`); });
+  ws.on('error', error => console.error(`[socket error] ${id}:`, error.message));
+});
+
+server.listen(PORT, '0.0.0.0', () => console.log(`GRID//SURVIVOR relay listening on ${PORT}`));
