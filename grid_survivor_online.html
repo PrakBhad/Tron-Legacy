@@ -35,7 +35,7 @@ button:hover{filter:brightness(1.35);box-shadow:0 0 32px #00cfff88;transform:tra
 #soloOptions{display:none;max-width:460px;margin:0 auto 16px;padding:16px;border:1px solid #2c7084;background:rgba(1,12,24,.72);text-align:left}#soloOptions h2{margin:0 0 14px;text-align:center;font:700 15px Orbitron;letter-spacing:3px;color:#8deeff}.optionRow{display:grid;grid-template-columns:1fr 150px;align-items:center;gap:12px;margin:12px 0;color:#b9dce7;font:600 12px Orbitron;letter-spacing:1px}.optionRow select{width:100%;padding:10px;background:#061522;border:1px solid #34778a;color:#eafaff;font:600 12px Orbitron}#soloOptions .optionHint{color:#6d9eae;font:11px Rajdhani;letter-spacing:.5px;margin-top:10px;text-align:center}
 #endstats{display:none;text-align:center;color:#9fcbd7;margin:15px 0;font:600 12px Orbitron;letter-spacing:2px}
 #pauseBtn{position:absolute;top:20px;right:28px;pointer-events:auto}
-#killFeed{position:absolute;right:24px;top:145px;max-width:290px;text-align:right;font:600 10px/1.6 Orbitron;letter-spacing:1px;color:#c9f7ff;text-shadow:0 0 8px #00bfff;pointer-events:none}#killFeed div{margin-bottom:4px;padding:5px 8px;background:rgba(1,10,22,.68);border-right:2px solid #39eaff}#toast{position:fixed;z-index:20;bottom:24px;left:50%;transform:translateX(-50%);font:600 12px Orbitron;letter-spacing:2px;color:#b9faff;background:#061b2bdc;border:1px solid #247b91;padding:10px 18px;opacity:0;transition:.3s;pointer-events:none}
+#toast{position:fixed;z-index:20;bottom:24px;left:50%;transform:translateX(-50%);font:600 12px Orbitron;letter-spacing:2px;color:#b9faff;background:#061b2bdc;border:1px solid #247b91;padding:10px 18px;opacity:0;transition:.3s;pointer-events:none}
 #boostMeter{position:absolute;left:22px;bottom:74px;width:190px;padding:10px 12px;background:rgba(1,10,22,.78);border:1px solid rgba(65,190,220,.38);box-shadow:0 0 18px rgba(0,190,255,.08);font:10px Orbitron;letter-spacing:1.5px;color:#a9dce8;pointer-events:none}
 .boostHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.boostHead strong{color:#e6fbff;font-size:12px;font-variant-numeric:tabular-nums}
 .boostTrack{height:8px;background:#102b3a;border:1px solid #24566a;overflow:hidden}.boostTrack>div{height:100%;width:100%;background:linear-gradient(90deg,#087da8,#39eaff);box-shadow:0 0 10px #24dfff;transition:width .08s linear}
@@ -50,7 +50,7 @@ button:hover{filter:brightness(1.35);box-shadow:0 0 32px #00cfff88;transform:tra
 <div id="hud">
  <div class="topbar"><div class="brand">GRID<span style="color:#39eaff">//</span>SURVIVOR<small>PROGRAM // ARENA 07</small></div>
  <div class="stats"><div class="stat"><label>SCORE</label><strong id="score">000</strong></div><div class="stat"><label>RIVALS</label><strong id="rivals">04</strong></div><div class="stat"><label>TIME</label><strong id="timer">00:00</strong></div></div></div>
- <div id="status">SYSTEM ONLINE</div><div id="message"></div><div id="boostMeter"><div class="boostHead"><span>BOOST</span><strong id="boostValue">100%</strong></div><div class="boostTrack"><div id="boostFill"></div></div><div class="boostHint">HOLD SHIFT</div><div id="dashStatus" style="margin-top:7px;color:#8cecff;font-size:9px;letter-spacing:1px">DASH // READY — SHIFT ×2 + W / S</div></div><div id="scoreboard" style="position:absolute;top:145px;left:20px;min-width:170px;padding:10px 12px;background:rgba(1,10,22,.72);border:1px solid rgba(65,190,220,.3);font:11px Orbitron;letter-spacing:1px;color:#c9f7ff"><div style="color:#6adff3;margin-bottom:7px">LIVE SCORE // +1 PER SECOND ALIVE</div><div id="scoreRows">Waiting for match…</div></div><div id="killFeed" aria-live="polite"></div>
+ <div id="status">SYSTEM ONLINE</div><div id="message"></div><div id="boostMeter"><div class="boostHead"><span>BOOST</span><strong id="boostValue">100%</strong></div><div class="boostTrack"><div id="boostFill"></div></div><div class="boostHint">HOLD SHIFT</div><div id="dashStatus" style="margin-top:7px;color:#8cecff;font-size:9px;letter-spacing:1px">DASH // READY — SHIFT ×2 + W / S</div></div><div id="scoreboard" style="position:absolute;top:145px;left:20px;min-width:170px;padding:10px 12px;background:rgba(1,10,22,.72);border:1px solid rgba(65,190,220,.3);font:11px Orbitron;letter-spacing:1px;color:#c9f7ff"><div style="color:#6adff3;margin-bottom:7px">LIVE SCORE // +1 PER SECOND ALIVE</div><div id="scoreRows">Waiting for match…</div></div>
  <div id="bottomhelp">W / ↑ DRIVE &nbsp; • &nbsp; S / ↓ REVERSE &nbsp; • &nbsp; A / D STEER &nbsp; • &nbsp; SPACE DRIFT + A/D &nbsp; • &nbsp; DOUBLE-TAP SHIFT DASH &nbsp; • &nbsp; SHIFT BOOST &nbsp; • &nbsp; AUTO-RESPAWN // 3S IMMUNITY</div>
  <canvas id="minimap" width="150" height="150"></canvas>
  <button class="secondary" id="pauseBtn">Ⅱ</button>
@@ -58,7 +58,7 @@ button:hover{filter:brightness(1.35);box-shadow:0 0 32px #00cfff88;transform:tra
 <div id="overlay"><div class="menu">
  <div class="kicker">A THREE-DIMENSIONAL DIGITAL FRONTIER</div><h1>GRID<span>//</span><br>SURVIVOR</h1><div class="subtitle">VERTICAL ARENA // WALL-RIDE PROTOCOL</div>
  <p class="desc" id="menudesc">Create a private room or join a friend. Up to 8 human lightcycles. No bots.</p>
- <div style="display:grid;gap:10px;margin:0 auto 16px;max-width:420px"><input id="playerName" maxlength="16" placeholder="DISPLAY NAME" value="RIDER" style="padding:13px;background:#061522;border:1px solid #34778a;color:#eafaff;font:600 14px Orbitron;letter-spacing:2px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button id="createRoomBtn" type="button">CREATE ROOM</button><button id="joinRoomBtn" type="button">JOIN ROOM</button></div><button id="singlePlayerBtn" type="button" style="width:100%;background:linear-gradient(110deg,#087b9b,#07517c);border:1px solid #39dfff;color:#fff;padding:13px;font:700 14px Orbitron;letter-spacing:2px">SINGLE PLAYER</button><input id="roomCode" maxlength="6" placeholder="ROOM CODE" style="padding:13px;text-transform:uppercase;background:#061522;border:1px solid #34778a;color:#eafaff;font:600 14px Orbitron;letter-spacing:4px;text-align:center"><div id="netStatus" style="text-align:center;color:#83cddd;font:11px Orbitron;letter-spacing:1px">CONNECTING TO MULTIPLAYER…</div><div id="roomPanel" style="display:none;text-align:center;border:1px solid #24566b;padding:12px"><div style="font:12px Orbitron;color:#8deeff">ROOM <strong id="roomCodeLabel"></strong></div><div id="playerList" style="margin:10px 0;color:#c6eaf3;font-size:15px"></div><label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;color:#8deeff;font:600 11px Orbitron;letter-spacing:1px">MATCH LENGTH<select id="matchLength" style="padding:9px;background:#061522;border:1px solid #34778a;color:#eafaff;font:600 11px Orbitron"><option value="60">1 MINUTE</option><option value="180" selected>3 MINUTES</option><option value="300">5 MINUTES</option><option value="600">10 MINUTES</option><option value="0">ENDLESS</option></select></label><button id="hostStartBtn" type="button" style="width:100%">START MATCH</button></div></div>
+ <div style="display:grid;gap:10px;margin:0 auto 16px;max-width:420px"><input id="playerName" maxlength="16" placeholder="DISPLAY NAME" value="RIDER" style="padding:13px;background:#061522;border:1px solid #34778a;color:#eafaff;font:600 14px Orbitron;letter-spacing:2px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button id="createRoomBtn" type="button">CREATE ROOM</button><button id="joinRoomBtn" type="button">JOIN ROOM</button></div><button id="singlePlayerBtn" type="button" style="width:100%;background:linear-gradient(110deg,#087b9b,#07517c);border:1px solid #39dfff;color:#fff;padding:13px;font:700 14px Orbitron;letter-spacing:2px">SINGLE PLAYER</button><input id="roomCode" maxlength="6" placeholder="ROOM CODE" style="padding:13px;text-transform:uppercase;background:#061522;border:1px solid #34778a;color:#eafaff;font:600 14px Orbitron;letter-spacing:4px;text-align:center"><div id="netStatus" style="text-align:center;color:#83cddd;font:11px Orbitron;letter-spacing:1px">CONNECTING TO MULTIPLAYER…</div><div id="roomPanel" style="display:none;text-align:center;border:1px solid #24566b;padding:12px"><div style="font:12px Orbitron;color:#8deeff">ROOM <strong id="roomCodeLabel"></strong></div><div id="playerList" style="margin:10px 0;color:#c6eaf3;font-size:15px"></div><button id="hostStartBtn" type="button" style="width:100%">START MATCH</button></div></div>
  <div id="soloOptions">
   <h2>SINGLE PLAYER SETUP</h2>
   <label class="optionRow"><span>NUMBER OF BOTS</span><select id="botCount"><option value="0">0 — SOLO PRACTICE</option><option value="1">1 BOT</option><option value="2">2 BOTS</option><option value="3">3 BOTS</option><option value="4" selected>4 BOTS</option><option value="5">5 BOTS</option><option value="6">6 BOTS</option><option value="7">7 BOTS</option></select></label>
@@ -100,47 +100,28 @@ const cameraHeading=new THREE.Vector3(0,0,-1),cameraLook=new THREE.Vector3(),cam
 const keys={},up=new THREE.Vector3(0,1,0),tempV=new THREE.Vector3();
 // Online room transport: the server relays authoritative roster/start events and player snapshots.
 const SERVER_URL=(new URLSearchParams(location.search).get('server')||'wss://tron-legacy.onrender.com').replace(/\/$/,'');
-let socket=null,netReady=false,selfId=null,roomCode='',isHost=false,matchRoster=[],lastNetSend=0,remoteById=new Map(),lastRemoteTrail=0,scoreRows=[],matchDuration=180,soloMode=false,onlineRemaining=180,reportedVictims=new Set(),pendingOnlineStart=null;
+let socket=null,netReady=false,selfId=null,roomCode='',isHost=false,matchRoster=[],lastNetSend=0,remoteById=new Map(),lastRemoteTrail=0,scoreRows=[],matchDuration=180,soloMode=false;
 let soloOptions={botCount:4,difficulty:'normal',duration:180};
 function netStatus(s){$('netStatus').textContent=s;}
 function sendNet(type,data={}){if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...data}));}
 function connectNet(){try{socket=new WebSocket(SERVER_URL);socket.onopen=()=>{netReady=true;netStatus('ONLINE // CREATE OR JOIN A ROOM');$('createRoomBtn').disabled=false;$('joinRoomBtn').disabled=false;};socket.onclose=()=>{netReady=false;netStatus('DISCONNECTED — CHECK SERVER URL');};socket.onerror=()=>netStatus('SERVER CONNECTION FAILED');socket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}handleNet(m)};}catch(e){netStatus('INVALID SERVER URL');}}
 function handleNet(m){
  if(m.type==='welcome'){selfId=m.id;return;}
- if(m.type==='room'){roomCode=m.code;isHost=m.hostId===selfId;matchRoster=m.players;matchDuration=Number(m.duration??180);$('roomCode').value=roomCode;$('roomCodeLabel').textContent=roomCode;$('roomPanel').style.display='block';$('hostStartBtn').style.display=isHost?'block':'none';$('matchLength').value=String(matchDuration);$('matchLength').disabled=!isHost;renderRoster();netStatus('ROOM READY // SHARE THE CODE');return;}
- if(m.type==='roster'){matchRoster=m.players;isHost=m.hostId===selfId;$('hostStartBtn').style.display=isHost?'block':'none';$('matchLength').disabled=!isHost;if(Number.isInteger(m.duration)){matchDuration=m.duration;$('matchLength').value=String(m.duration);}renderRoster();return;}
- if(m.type==='duration'){matchDuration=Number(m.duration);$('matchLength').value=String(matchDuration);renderRoster();return;}
+ if(m.type==='room'){roomCode=m.code;isHost=m.hostId===selfId;matchRoster=m.players;$('roomCode').value=roomCode;$('roomCodeLabel').textContent=roomCode;$('roomPanel').style.display='block';$('hostStartBtn').style.display=isHost?'block':'none';renderRoster();netStatus('ROOM READY // SHARE THE CODE');return;}
+ if(m.type==='roster'){matchRoster=m.players;renderRoster();return;}
  if(m.type==='error'){netStatus(m.message);return;}
- if(m.type==='started'){matchRoster=m.players;if(worldReady)startOnlineMatch(m.duration,m.countdown);else pendingOnlineStart={duration:m.duration,countdown:m.countdown};return;}
+ if(m.type==='started'){matchRoster=m.players;startOnlineMatch();return;}
  if(m.type==='state'&&running){applyRemoteState(m);return;}
- if(m.type==='left'){const c=remoteById.get(m.id);if(c){eliminate(c,{server:true});remoteById.delete(m.id);}return;}
- if(m.type==='scores'){scoreRows=m.scores||[];renderScores();const me=scoreRows.find(p=>p.id===selfId);if(me)$('score').textContent=String(me.score||0).padStart(3,'0');onlineRemaining=m.remaining;if(Number.isFinite(m.remaining))elapsed=Math.max(0,matchDuration-m.remaining);return;}
- if(m.type==='derezz'){
-  const victim=remoteById.get(m.victimId)||(m.victimId===selfId?player:null);
-  if(victim&&victim.alive)eliminate(victim,{server:true});
-  addKillFeed(m);return;
- }
- if(m.type==='ended'){scoreRows=m.scores||scoreRows;renderScores();onlineRemaining=m.remaining;finish(m);return;}
+ if(m.type==='left'){const c=remoteById.get(m.id);if(c){eliminate(c);remoteById.delete(m.id);}return;}
+ if(m.type==='scores'){scoreRows=m.scores||[];renderScores();const me=scoreRows.find(p=>p.id===selfId);if(me)$('score').textContent=String(me.score||0).padStart(3,'0');if(Number.isFinite(m.remaining))elapsed=Math.max(0,matchDuration-m.remaining);return;}
+ if(m.type==='ended'){scoreRows=m.scores||scoreRows;renderScores();finish(m);return;}
 }
-function renderRoster(){
- const durationLabel=matchDuration===0?'ENDLESS':`${matchDuration/60} MIN MATCH`;
- $('playerList').innerHTML=matchRoster.map(p=>`${String(p.name||'RIDER').replace(/[&<>"']/g,'')}${p.id===selfId?' (YOU)':''}${p.id===matchRoster[0]?.id?' ★':''}`).join('<br>')+`<br><small>${matchRoster.length}/8 PLAYERS // ${durationLabel}</small>`;
-}
+function renderRoster(){ $('playerList').innerHTML=matchRoster.map(p=>`${p.name}${p.id===selfId?' (YOU)':''}${p.id===matchRoster[0]?.id?' ★':''}`).join('<br>')+`<br><small>${matchRoster.length}/8 PLAYERS // 3 MIN MATCH</small>`; }
 function renderScores(){const rows=[...scoreRows].sort((a,b)=>(b.score||0)-(a.score||0));$('scoreRows').innerHTML=rows.map((p,i)=>`${i+1}. ${String(p.name||'RIDER').replace(/[&<>"']/g,'')} — <b>${p.score||0}</b>${p.id===selfId?' (YOU)':''}`).join('<br>')||'Waiting for scores…';}
-function addKillFeed(m){
- const feed=$('killFeed');if(!feed)return;
- const line=document.createElement('div');
- line.textContent=m.self?`${m.victimName||'RIDER'} DEREZZED // SELF`: `${m.killerName||'RIDER'} DEREZZED ${m.victimName||'RIDER'}`;
- feed.prepend(line);while(feed.children.length>4)feed.lastElementChild.remove();
- setTimeout(()=>line.remove(),6500);
-}
 function createRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('create',{name:$('playerName').value.trim()||'RIDER'});}
 function joinRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('join',{code:$('roomCode').value.trim().toUpperCase(),name:$('playerName').value.trim()||'RIDER'});}
-function updateLobbyDuration(){if(isHost)sendNet('setDuration',{duration:Number($('matchLength').value)});}
 function focusArena(){if(renderer&&renderer.domElement){renderer.domElement.focus({preventScroll:true});}}
-function lockArenaPointer(){if(!renderer?.domElement||!running||paused||gameOver)return;try{const request=renderer.domElement.requestPointerLock?.();if(request&&typeof request.catch==='function')request.catch(()=>{});}catch(_){}}
-document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===renderer?.domElement;if(!locked&&running&&!paused&&!gameOver){clearDriveKeys();togglePause('pointer');}});
-function startOnlineMatch(duration=180,countdown=5){if(!worldReady)return;soloMode=false;matchDuration=Number(duration);onlineRemaining=matchDuration===0?null:matchDuration;reportedVictims.clear();$('killFeed').innerHTML='';manualCamera=false;cameraReady=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';countdownRemaining=Number(countdown)||5;countdownShown=Math.ceil(countdownRemaining);$('timer').textContent=matchDuration===0?'ENDLESS':`${String(Math.floor(matchDuration/60)).padStart(2,'0')}:00`;updateCamera(.2);running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;focusArena();lockArenaPointer();showMessage(String(countdownShown));}
+function startOnlineMatch(){if(!worldReady)return;soloMode=false;manualCamera=false;cameraReady=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';matchDuration=180;updateCamera(.2);running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;focusArena();showMessage('5');}
 function showSoloSetup(){
  $('menudesc').textContent='Configure your opponents and match rules before entering the arena.';
  $('soloOptions').style.display='block';$('singlePlayerBtn').style.display='none';
@@ -168,7 +149,7 @@ function startSinglePlayer(){
  $('soloOptions').style.display='none';$('hud').style.display='block';$('overlay').style.display='none';
  // Single-player must explicitly activate the simulation loop; resetGame only resets state.
  running=true;paused=false;gameOver=false;
- clock.getDelta();clearDriveKeys();focusArena();lockArenaPointer();showMessage('5');
+ clock.getDelta();clearDriveKeys();focusArena();showMessage('5');
 }
 function randomSoloSpawn(index){
  const spots=[[-76,-76],[-76,76],[76,-76],[76,76],[-76,0],[76,0],[0,-76],[0,76],[0,0],[-42,42],[42,-42],[-42,-42],[42,42]];
@@ -176,12 +157,7 @@ function randomSoloSpawn(index){
  const x=a[0]+(Math.random()-.5)*8,z=a[1]+(Math.random()-.5)*8,y=layer*10,angle=Math.random()*Math.PI*2;
  return {x,y,z,layer,dir:[-Math.sin(angle),0,-Math.cos(angle)]};
 }
-function applyRemoteState(m){for(const s of m.players||[]){if(s.id===selfId)continue;let c=remoteById.get(s.id);if(!c)continue;
-  // The owner of a trail reports a rival crossing it. The server derives the
-  // killer from this authenticated socket, never from a client-supplied ID.
-  if(!soloMode&&!reportedVictims.has(s.id)&&player){const layer=deckLayerFromHeight(Number(s.y)||0);const hit=trails.some(t=>t.userData.owner===player&&t.userData.layer===layer&&((Number(s.x)-t.position.x)**2+(Number(s.z)-t.position.z)**2)<.8);if(hit){reportedVictims.add(s.id);sendNet('derezz',{victimId:s.id});}}
-  c.root.position.set(s.x,s.y,s.z);c.yaw=s.yaw;c.dir.set(-Math.sin(c.yaw),0,-Math.cos(c.yaw));c.root.rotation.y=c.yaw;c.alive=s.alive;c.root.visible=!!s.alive;if(s.alive)addTrail(c);
- }}
+function applyRemoteState(m){for(const s of m.players||[]){if(s.id===selfId)continue;let c=remoteById.get(s.id);if(!c)continue;c.root.position.set(s.x,s.y,s.z);c.yaw=s.yaw;c.dir.set(-Math.sin(c.yaw),0,-Math.cos(c.yaw));c.root.rotation.y=c.yaw;c.alive=s.alive;c.root.visible=!!s.alive;if(s.alive)addTrail(c);}}
 function sendPlayerState(){if(!running||!player||!socket||socket.readyState!==WebSocket.OPEN)return;sendNet('state',{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z,yaw:player.yaw,alive:player.alive,boost:boost});}
 
 const COLORS={player:0x32eaff,red:0xff315d,orange:0xffa43b,purple:0xb65cff,green:0x5dffb0};
@@ -204,7 +180,6 @@ function init(){
    $('loadingStatus').textContent='ARENA READY';
    $('startBtn').disabled=false;$('startBtn').textContent='ENTER THE GRID';
    $('startBtn').style.opacity='1';$('startBtn').style.cursor='pointer';
-   if(pendingOnlineStart){const pending=pendingOnlineStart;pendingOnlineStart=null;startOnlineMatch(pending.duration,pending.countdown);}
    animate();
   });
  };
@@ -416,19 +391,25 @@ const trailGeo=new THREE.BoxGeometry(.62,.13,2.15);
 }
 function deckLayerFromHeight(y){return y<5?0:(y<15?1:2);}
 function turn(c,dir){if(c.turnCooldown>0)return;const old=c.dir.clone();c.dir.set(-old.z*dir,0,old.x*dir);c.root.rotation.y=Math.atan2(-c.dir.x,-c.dir.z);c.turnCooldown=.16;}
-function findCollisionTrail(x,z,ignore){
- if(Math.abs(x)>113.0||Math.abs(z)>113.0)return null;
+function isBlocked(x,z,ignore){
+ if(Math.abs(x)>113.0||Math.abs(z)>113.0)return true;
+ // trail collision, including own trail, with a small safe radius around current position
  const currentLayer=deckLayerFromHeight(ignore?ignore.root.position.y:0);
  for(const t of trails){
+  // Trails are lethal only on the same stacked deck; trails on other decks are ignored.
   if(t.userData.layer!==currentLayer)continue;
-  if(ignore&&ignore.isPlayer&&ignore.jumpHeight>1.35)continue;
-  if(ignore&&t.userData.owner===ignore){const hx=ignore.root.position.x-t.position.x,hz=ignore.root.position.z-t.position.z;if(hx*hx+hz*hz<9)continue;}
+  // A cycle must not collide with the short section of its own trail directly behind it.
+  // Older sections remain lethal, as do all rival trails.
+  if(ignore && ignore.isPlayer && ignore.jumpHeight>1.35)continue;
+  if(ignore && t.userData.owner===ignore){
+   const hx=ignore.root.position.x-t.position.x,hz=ignore.root.position.z-t.position.z;
+   if(hx*hx+hz*hz<9)continue;
+  }
   const dx=x-t.position.x,dz=z-t.position.z;
-  if(dx*dx+dz*dz<.8)return t;
+  if(dx*dx+dz*dz<.8)return true;
  }
- return null;
+ return false;
 }
-function isBlocked(x,z,ignore){return Math.abs(x)>113.0||Math.abs(z)>113.0||!!findCollisionTrail(x,z,ignore);}
 function aiThink(c,dt){
  const levels={easy:{think:.48,probe:3.1,wander:.035},normal:{think:.30,probe:4.2,wander:.065},hard:{think:.19,probe:5.2,wander:.10},expert:{think:.12,probe:6.2,wander:.14}};
  const cfg=levels[soloOptions.difficulty]||levels.normal;
@@ -459,7 +440,7 @@ function update(dt){
  // Single-player bots reboot automatically after being derezzed. Their timers
  // continue even while the human player is waiting for their own respawn.
  if(soloMode){for(const bot of cycles){if(bot.isPlayer||bot.remote||bot.alive)continue;bot.botRespawnRemaining=Math.max(0,(bot.botRespawnRemaining||0)-dt);if(bot.botRespawnRemaining===0)respawnBot(bot);}}
- if(soloMode)$('timer').textContent=String(Math.floor(earlyRemaining/60)).padStart(2,'0')+':'+String(Math.floor(earlyRemaining%60)).padStart(2,'0');else if(onlineRemaining===null)$('timer').textContent='ENDLESS';else if(Number.isFinite(onlineRemaining))$('timer').textContent=String(Math.floor(onlineRemaining/60)).padStart(2,'0')+':'+String(Math.floor(onlineRemaining%60)).padStart(2,'0');
+ $('timer').textContent=String(Math.floor(earlyRemaining/60)).padStart(2,'0')+':'+String(Math.floor(earlyRemaining%60)).padStart(2,'0');
  if(soloMode&&scoreRows[0]){scoreRows[0].score=Math.floor(elapsed);$('score').textContent=String(scoreRows[0].score).padStart(3,'0');for(const row of scoreRows.slice(1))if(cycles.some(c=>c.name===row.name&&c.alive))row.score=Math.floor(elapsed);}
  if(respawnRemaining>0){player.root.visible=false;respawnRemaining=Math.max(0,respawnRemaining-dt);if(respawnRemaining===0)respawnPlayer();updateCamera(dt);drawMap();if(earlyRemaining<=0&&soloMode){finish({scores:scoreRows,reason:'time'});return;}if(performance.now()-lastNetSend>50){lastNetSend=performance.now();sendPlayerState();}return;}
  // Do not hide the entire bike during immunity. The old whole-object blink
@@ -524,7 +505,7 @@ function update(dt){
   const nextZ=c.root.position.z+moveZ*sp*dt;
   if(Math.abs(nextX)>113.0||Math.abs(nextZ)>113.0){
    if((c.isPlayer&&graceRemaining>0)||(!c.isPlayer&&c.botImmunity>0)){c.root.position.x=clamp(nextX,-112.5,112.5);c.root.position.z=clamp(nextZ,-112.5,112.5);}
-   else {eliminate(c,{boundary:true});continue;}
+   else {eliminate(c);continue;}
   }else{c.root.position.x=nextX;c.root.position.z=nextZ;}
   const groundY=terrainHeight(c.root.position.x,c.root.position.z,c.root.position.y);
   if(c.isPlayer){
@@ -559,19 +540,18 @@ function update(dt){
   c.root.rotation.z=THREE.MathUtils.damp(c.root.rotation.z,-Math.atan(slope.dx)+lean,7,dt);
   if(c.turnCooldown===0&&Math.random()<0.002)c.speed=8+Math.random()*1.5;
   if(!c.isPlayer)c.botImmunity=Math.max(0,(c.botImmunity||0)-dt);
-  const collisionTrail=findCollisionTrail(c.root.position.x,c.root.position.z,c);if((Math.abs(c.root.position.x)>113.0||Math.abs(c.root.position.z)>113.0||collisionTrail)&&!((c.isPlayer&&immunityRemaining>0)||(!c.isPlayer&&c.botImmunity>0))){if(c.isPlayer&&c.shield>0){c.shield=0;c.root.position.addScaledVector(c.dir,-2.5);toast('SHIELD ABSORBED IMPACT');}else eliminate(c,{trail:collisionTrail||null});}
+  if(isBlocked(c.root.position.x,c.root.position.z,c)&&!((c.isPlayer&&immunityRemaining>0)||(!c.isPlayer&&c.botImmunity>0))){if(c.isPlayer&&c.shield>0){c.shield=0;c.root.position.addScaledVector(c.dir,-2.5);toast('SHIELD ABSORBED IMPACT');}else eliminate(c);}
   else if((!c.isPlayer||Math.abs(sp)>.05)&&Math.random()<.38)addTrail(c);
  }
  const killsHud=$('kills');if(killsHud)killsHud.textContent=String(kills).padStart(2,'0');const rivalsHud=$('rivals');if(rivalsHud)rivalsHud.textContent=String(cycles.filter(c=>c.remote&&c.alive).length).padStart(2,'0');
- const remaining=soloMode?Math.max(0,matchDuration-elapsed):onlineRemaining; if(soloMode){const clockValue=soloOptions.duration===0?elapsed:remaining;const m=Math.floor(clockValue/60),s=Math.floor(clockValue%60);$('timer').textContent=(soloOptions.duration===0?'+' : '')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}else if(remaining===null)$('timer').textContent='ENDLESS';else if(Number.isFinite(remaining))$('timer').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+ const remaining=Math.max(0,matchDuration-elapsed);const clockValue=(soloMode&&soloOptions.duration===0)?elapsed:remaining;const m=Math.floor(clockValue/60),s=Math.floor(clockValue%60);$('timer').textContent=(soloMode&&soloOptions.duration===0?'+' : '')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
  if(soloMode){const soloScore=scoreRows[0];if(soloScore){soloScore.score=Math.floor(elapsed);$('score').textContent=String(soloScore.score).padStart(3,'0');renderScores();}if(remaining<=0){finish({scores:scoreRows,reason:'time'});return;}}
  if(performance.now()-lastNetSend>50){lastNetSend=performance.now();if(!soloMode)sendPlayerState();}
  updateCamera(dt);drawMap();
  // Online completion is server-controlled; solo completion is driven by its timer.
 }
-function eliminate(c,cause={}){
+function eliminate(c){
  if(!c.alive)return;c.alive=false;scene.remove(c.root);
- if(c.isPlayer&&!soloMode&&!cause.server){if(!cause.trail||cause.trail.userData.owner===c){if(!reportedVictims.has(selfId)){reportedVictims.add(selfId);sendNet('derezz',{victimId:selfId});}}}
  const pos=c.root.position.clone();
  const burst=new THREE.Group();scene.add(burst);
  for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.5),new THREE.MeshBasicMaterial({color:c.color}));m.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2));m.userData.v=new THREE.Vector3((Math.random()-.5)*9,Math.random()*8,(Math.random()-.5)*9);burst.add(m);}
@@ -659,9 +639,9 @@ function drawMap(){
 }
 function showMessage(t){$('message').textContent=t;$('message').style.opacity=1;setTimeout(()=>$('message').style.opacity=0,1100);}
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=>$('toast').style.opacity=0,1300);}
-function finish(result={}){gameOver=true;running=false;paused=false;const rows=[...(result.scores||scoreRows)].sort((a,b)=>(b.score||0)-(a.score||0));scoreRows=rows;renderScores();const winner=rows[0];const reason=soloMode?(soloOptions.duration===0?'SOLO RUN COMPLETE // ENDLESS RUN':'SOLO RUN COMPLETE // TIME EXPIRED'):(result.reason==='player_left'?'MATCH ENDED // A PLAYER LEFT':(result.reason==='time'?'TIME EXPIRED // FINAL SCORES':'MATCH COMPLETE // FINAL SCORES'));$('overlay').style.display='flex';$('menudesc').textContent=winner?`${winner.name} wins with ${winner.score||0} points.`:'Match ended.';$('endstats').style.display='block';$('endstats').innerHTML=`<div style="margin-bottom:12px;color:#65eaff">${reason}</div>`+rows.map((p,i)=>`${i+1}. ${String(p.name||'RIDER').replace(/[&<>"']/g,'')} — ${p.score||0} POINTS`).join('<br>')+`<br><br>TOP SCORE WINS // SURVIVAL: ${$('timer').textContent}`;$('startBtn').textContent='BACK TO LOBBY';$('startBtn').style.display='none';$('hostStartBtn').style.display='none';$('singlePlayerBtn').style.display='block';$('soloOptions').style.display='none';$('createRoomBtn').style.display='';$('joinRoomBtn').style.display='';$('roomCode').style.display='';$('netStatus').style.display='';$('createRoomBtn').disabled=false;$('joinRoomBtn').disabled=false;}
-function togglePause(source='manual'){if(!running||gameOver)return;paused=!paused;if(paused){clearDriveKeys();if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock();}else{lockArenaPointer();focusArena();clock.getDelta();}$('overlay').style.display=paused?'flex':'none';$('menudesc').textContent=paused?'The Grid is suspended. Press P or Escape, or choose Resume, to return.':'Outlast the other programs. Every cycle leaves a permanent wall of light.';$('startBtn').textContent=paused?'RESUME RUN':'ENTER THE GRID';$('endstats').style.display='none';}
-function start(){if(paused){paused=false;$('overlay').style.display='none';clock.getDelta();lockArenaPointer();focusArena();return;}if(isHost){sendNet('start',{duration:Number($('matchLength').value)});lockArenaPointer();}}
+function finish(result={}){gameOver=true;running=false;paused=false;const rows=[...(result.scores||scoreRows)].sort((a,b)=>(b.score||0)-(a.score||0));scoreRows=rows;renderScores();const winner=rows[0];const reason=soloMode?(soloOptions.duration===0?'SOLO RUN COMPLETE // ENDLESS RUN':'SOLO RUN COMPLETE // TIME EXPIRED'):(result.reason==='player_left'?'MATCH ENDED // A PLAYER LEFT':'TIME EXPIRED // FINAL SCORES');$('overlay').style.display='flex';$('menudesc').textContent=winner?`${winner.name} wins with ${winner.score||0} points.`:'Match ended.';$('endstats').style.display='block';$('endstats').innerHTML=`<div style="margin-bottom:12px;color:#65eaff">${reason}</div>`+rows.map((p,i)=>`${i+1}. ${String(p.name||'RIDER').replace(/[&<>"']/g,'')} — ${p.score||0} POINTS`).join('<br>')+`<br><br>TOP SCORE WINS // SURVIVAL: ${$('timer').textContent}`;$('startBtn').textContent='BACK TO LOBBY';$('startBtn').style.display='none';$('hostStartBtn').style.display='none';$('singlePlayerBtn').style.display='block';$('soloOptions').style.display='none';$('createRoomBtn').style.display='';$('joinRoomBtn').style.display='';$('roomCode').style.display='';$('netStatus').style.display='';$('createRoomBtn').disabled=false;$('joinRoomBtn').disabled=false;}
+function togglePause(){if(!running||gameOver)return;paused=!paused;$('overlay').style.display=paused?'flex':'none';$('menudesc').textContent=paused?'The Grid is suspended. Take a breath, then return to the run.':'Outlast the other programs. Every cycle leaves a permanent wall of light.';$('startBtn').textContent=paused?'RESUME RUN':'ENTER THE GRID';$('endstats').style.display='none';}
+function start(){if(paused){paused=false;$('overlay').style.display='none';return;}if(isHost)sendNet('start');}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
 let lastFrameTime=0,frameErrorShown=false;
 function animate(now=performance.now()){
@@ -723,7 +703,7 @@ function handleGameKeyDown(e){
   }else lastShiftTap=now;
  }
  if(e.code==='KeyC'||e.key?.toLowerCase()==='c'){manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');toast(chaseCamera?'CHASE CAMERA':'COCKPIT CAMERA');}
- if(e.code==='KeyP')togglePause();else if(e.code==='Escape'){e.preventDefault();if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock();else if(!paused)togglePause();}
+ if(e.code==='KeyP'||e.code==='Escape')togglePause();
 }
 function handleGameKeyUp(e){setDriveKey(e,false);}
 // Register once: the document listener also receives bubbled window events.
@@ -732,10 +712,9 @@ document.addEventListener('keyup',handleGameKeyUp,true);
 // Prevent a held driving key from sticking when the player clicks into a text field.
 document.querySelectorAll('input, textarea, select').forEach(el=>el.addEventListener('focus',()=>{for(const k of Object.keys(keys))keys[k]=false;}));
 window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;});
-// Pointer lock hides the cursor and keeps mouse input inside the arena. Browsers still allow OS-level task switching; P/Escape pauses the match first.
 // Also clear held controls whenever the arena starts or resumes.
 function clearDriveKeys(){for(const k of Object.keys(keys))keys[k]=false;}
-$('startBtn').addEventListener('click',start);$('matchLength').addEventListener('change',updateLobbyDuration);$('pauseBtn').addEventListener('click',togglePause);renderer.domElement.addEventListener('click',()=>{if(running&&!paused&&!gameOver)lockArenaPointer();});$('createRoomBtn').addEventListener('click',createRoom);$('joinRoomBtn').addEventListener('click',joinRoom);$('hostStartBtn').addEventListener('click',()=>{sendNet('start',{duration:Number($('matchLength').value)});lockArenaPointer();});
+$('startBtn').addEventListener('click',start);$('pauseBtn').addEventListener('click',togglePause);$('createRoomBtn').addEventListener('click',createRoom);$('joinRoomBtn').addEventListener('click',joinRoom);$('hostStartBtn').addEventListener('click',()=>sendNet('start'));
 $('singlePlayerBtn').addEventListener('click',showSoloSetup);$('soloBackBtn').addEventListener('click',hideSoloSetup);$('startSoloBtn').addEventListener('click',()=>{clearDriveKeys();try{startSinglePlayer();}catch(err){console.error('Single-player start failed:',err);netStatus('SINGLE PLAYER ERROR — CHECK CONSOLE');toast('SINGLE PLAYER FAILED TO START');}});
 $('cameraBtn').addEventListener('click',()=>{manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');});
 
@@ -749,7 +728,7 @@ window.addEventListener('pointerdown',e=>{
 });
 window.addEventListener('pointermove',e=>{
  if(!cameraDragging)return;
- const dx=document.pointerLockElement===renderer?.domElement?(e.movementX||0):e.clientX-lastPointerX,dy=document.pointerLockElement===renderer?.domElement?(e.movementY||0):e.clientY-lastPointerY;lastPointerX=e.clientX;lastPointerY=e.clientY;
+ const dx=e.clientX-lastPointerX,dy=e.clientY-lastPointerY;lastPointerX=e.clientX;lastPointerY=e.clientY;
  cameraOrbitYaw-=dx*.006;cameraOrbitPitch=clamp(cameraOrbitPitch+dy*.005,-.12,1.15);
 });
 window.addEventListener('pointerup',e=>{if(e.button===2)cameraDragging=false;});
