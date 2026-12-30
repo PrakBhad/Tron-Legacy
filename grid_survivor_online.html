@@ -84,7 +84,7 @@ const cameraHeading=new THREE.Vector3(0,0,-1),cameraLook=new THREE.Vector3(),cam
 
 const keys={},up=new THREE.Vector3(0,1,0),tempV=new THREE.Vector3();
 // Online room transport: the server relays authoritative roster/start events and player snapshots.
-const SERVER_URL=(new URLSearchParams(location.search).get('server')||'wss://YOUR-DEPLOYED-SERVER.example').replace(/\/$/,'');
+const SERVER_URL=(new URLSearchParams(location.search).get('server')||'wss://tron-legacy.onrender.com').replace(/\/$/,'');
 let socket=null,netReady=false,selfId=null,roomCode='',isHost=false,matchRoster=[],lastNetSend=0,remoteById=new Map(),lastRemoteTrail=0;
 function netStatus(s){$('netStatus').textContent=s;}
 function sendNet(type,data={}){if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...data}));}
