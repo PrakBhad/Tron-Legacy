@@ -45,7 +45,7 @@ button:hover{filter:brightness(1.35);box-shadow:0 0 32px #00cfff88;transform:tra
  <div class="topbar"><div class="brand">GRID<span style="color:#39eaff">//</span>SURVIVOR<small>PROGRAM // ARENA 07</small></div>
  <div class="stats"><div class="stat"><label>ELIMINATIONS</label><strong id="kills">00</strong></div><div class="stat"><label>RIVALS</label><strong id="rivals">04</strong></div><div class="stat"><label>TIME</label><strong id="timer">00:00</strong></div></div></div>
  <div id="status">SYSTEM ONLINE</div><div id="message"></div>
- <div id="bottomhelp">W / ↑ DRIVE &nbsp; • &nbsp; S / ↓ REVERSE &nbsp; • &nbsp; A / D STEER &nbsp; • &nbsp; SPACE JUMP &nbsp; • &nbsp; E DRIFT &nbsp; • &nbsp; SHIFT BOOST</div>
+ <div id="bottomhelp">W / ↑ DRIVE &nbsp; • &nbsp; S / ↓ REVERSE &nbsp; • &nbsp; A / D STEER &nbsp; • &nbsp; SPACE JUMP &nbsp; • &nbsp; E DRIFT &nbsp; • &nbsp; SHIFT BOOST &nbsp; • &nbsp; AUTO-RESPAWN // 3S IMMUNITY</div>
  <canvas id="minimap" width="150" height="150"></canvas>
  <button class="secondary" id="pauseBtn">Ⅱ</button>
 </div>
@@ -77,7 +77,7 @@ button:hover{filter:brightness(1.35);box-shadow:0 0 32px #00cfff88;transform:tra
 import * as THREE from 'three';
 
 const $=id=>document.getElementById(id);
-let renderer,scene,camera,clock,player,cycles=[],trails=[],running=false,paused=false,gameOver=false,graceRemaining=0,countdownRemaining=0,countdownShown=0;
+let renderer,scene,camera,clock,player,cycles=[],trails=[],running=false,paused=false,gameOver=false,graceRemaining=0,respawnRemaining=0,immunityRemaining=0,countdownRemaining=0,countdownShown=0;
 let chaseCamera=true,elapsed=0,kills=0,boost=100,arenaSize=92,gridY=.02;
 let pickups=[],worldReady=false,playerYaw=0,cameraVelocity=new THREE.Vector3(),cameraOrbit=0,jumpPressed=false;
 const cameraHeading=new THREE.Vector3(0,0,-1),cameraLook=new THREE.Vector3(),cameraPos=new THREE.Vector3();let cameraReady=false;
@@ -103,7 +103,7 @@ function renderRoster(){ $('playerList').innerHTML=matchRoster.map(p=>`${p.name}
 function createRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('create',{name:$('playerName').value.trim()||'RIDER'});}
 function joinRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('join',{code:$('roomCode').value.trim().toUpperCase(),name:$('playerName').value.trim()||'RIDER'});}
 function startOnlineMatch(){if(!worldReady)return;resetGame(matchRoster);updateCamera(.2);running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;showMessage('5');}
-function applyRemoteState(m){for(const s of m.players||[]){if(s.id===selfId)continue;let c=remoteById.get(s.id);if(!c)continue;c.root.position.set(s.x,s.y,s.z);c.yaw=s.yaw;c.dir.set(-Math.sin(c.yaw),0,-Math.cos(c.yaw));c.root.rotation.y=c.yaw;c.alive=s.alive;if(!s.alive)c.root.visible=false;else addTrail(c);}}
+function applyRemoteState(m){for(const s of m.players||[]){if(s.id===selfId)continue;let c=remoteById.get(s.id);if(!c)continue;c.root.position.set(s.x,s.y,s.z);c.yaw=s.yaw;c.dir.set(-Math.sin(c.yaw),0,-Math.cos(c.yaw));c.root.rotation.y=c.yaw;c.alive=s.alive;c.root.visible=!!s.alive;if(s.alive)addTrail(c);}}
 function sendPlayerState(){if(!running||!player||!socket||socket.readyState!==WebSocket.OPEN)return;sendNet('state',{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z,yaw:player.yaw,alive:player.alive,boost:boost});}
 
 const COLORS={player:0x32eaff,red:0xff315d,orange:0xffa43b,purple:0xb65cff,green:0x5dffb0};
@@ -301,7 +301,7 @@ const trailGeo=new THREE.BoxGeometry(.62,.13,2.15);
  }
  function resetGame(roster=matchRoster){
  for(const c of cycles)scene.remove(c.root);cycles=[];remoteById.clear();for(const t of trails)scene.remove(t);trails=[];for(const p of pickups)p.group.visible=true;
- elapsed=0;kills=0;boost=100;graceRemaining=0;countdownRemaining=5;countdownShown=5;gameOver=false;paused=false;cameraReady=false;cameraHeading.set(0,0,-1);cameraVelocity.set(0,0,0);playerYaw=0;
+ elapsed=0;kills=0;boost=100;graceRemaining=0;respawnRemaining=0;immunityRemaining=0;countdownRemaining=5;countdownShown=5;gameOver=false;paused=false;cameraReady=false;cameraHeading.set(0,0,-1);cameraVelocity.set(0,0,0);playerYaw=0;
  const palette=[COLORS.player,COLORS.red,COLORS.orange,COLORS.purple,COLORS.green,0xffe45e,0x7c75ff,0xff7bd5];
  const local=(roster||[]).find(p=>p.id===selfId);
  if(!local){toast('NOT IN ROOM');return;}
@@ -355,7 +355,9 @@ function update(dt){
   if(countdownRemaining===0){for(const k of Object.keys(keys))keys[k]=false;jumpPressed=false;showMessage('DRIVE!');}
   updateCamera(dt);drawMap();return;
  }
- elapsed+=dt;graceRemaining=Math.max(0,graceRemaining-dt);player.turnCooldown=Math.max(0,player.turnCooldown-dt);
+ elapsed+=dt;graceRemaining=Math.max(0,graceRemaining-dt);immunityRemaining=Math.max(0,immunityRemaining-dt);player.turnCooldown=Math.max(0,player.turnCooldown-dt);
+ if(respawnRemaining>0){respawnRemaining=Math.max(0,respawnRemaining-dt);if(respawnRemaining===0)respawnPlayer();updateCamera(dt);drawMap();if(performance.now()-lastNetSend>50){lastNetSend=performance.now();sendPlayerState();}return;}
+ if(immunityRemaining>0)player.root.visible=(Math.floor(immunityRemaining*9)%2)===0;else player.root.visible=true;
  const left=keys.ArrowLeft||keys.KeyA,right=keys.ArrowRight||keys.KeyD;
  // Smooth motorcycle-style steering: yaw changes continuously rather than snapping 90 degrees.
  const steer=(left?1:0)-(right?1:0);
@@ -438,14 +440,14 @@ function update(dt){
   const lean=c.isPlayer?-player.steer*(.24+player.driftAmount*.48):0;
   c.root.rotation.z=THREE.MathUtils.damp(c.root.rotation.z,-Math.atan(slope.dx)+lean,7,dt);
   if(c.turnCooldown===0&&Math.random()<0.002)c.speed=8+Math.random()*1.5;
-  if(isBlocked(c.root.position.x,c.root.position.z,c)&&!(c.isPlayer&&graceRemaining>0)){if(c.isPlayer&&c.shield>0){c.shield=0;c.root.position.addScaledVector(c.dir,-2.5);toast('SHIELD ABSORBED IMPACT');}else eliminate(c);}
+  if(isBlocked(c.root.position.x,c.root.position.z,c)&&!(c.isPlayer&&immunityRemaining>0)){if(c.isPlayer&&c.shield>0){c.shield=0;c.root.position.addScaledVector(c.dir,-2.5);toast('SHIELD ABSORBED IMPACT');}else eliminate(c);}
   else if((!c.isPlayer||Math.abs(sp)>.05)&&Math.random()<.38)addTrail(c);
  }
  $('kills').textContent=String(kills).padStart(2,'0');$('rivals').textContent=String(cycles.filter(c=>c.remote&&c.alive).length).padStart(2,'0');
  const m=Math.floor(elapsed/60),s=Math.floor(elapsed%60);$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
  if(performance.now()-lastNetSend>50){lastNetSend=performance.now();sendPlayerState();}
  updateCamera(dt);drawMap();
- if(!player.alive){finish(false);}else if(cycles.filter(c=>c.remote&&c.alive).length===0){finish(true);}
+ if(cycles.filter(c=>c.remote&&c.alive).length===0){finish(true);}
 }
 function eliminate(c){
  if(!c.alive)return;c.alive=false;scene.remove(c.root);
@@ -453,7 +455,24 @@ function eliminate(c){
  const burst=new THREE.Group();scene.add(burst);
  for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.5),new THREE.MeshBasicMaterial({color:c.color}));m.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2));m.userData.v=new THREE.Vector3((Math.random()-.5)*9,Math.random()*8,(Math.random()-.5)*9);burst.add(m);}
  let life=0;const tick=()=>{if(!burst.parent)return;life+=.04;for(const m of burst.children){m.position.addScaledVector(m.userData.v,.04);m.userData.v.y-=.25;}if(life>1.1){scene.remove(burst);return;}requestAnimationFrame(tick);};tick();
- if(c.isPlayer){showMessage('DEREZZED');}else{kills++;toast(c.name+' DEREZZED');}
+ if(c.isPlayer){respawnRemaining=2.5;immunityRemaining=0;graceRemaining=0;showMessage('DEREZZED // REBOOTING');toast('RESPAWNING IN 2.5 SECONDS');}else{kills++;toast(c.name+' DEREZZED');}
+}
+function respawnPlayer(){
+ if(!player||gameOver)return;
+ // Choose a fresh position on one of the three decks; temporary immunity
+ // prevents an immediate collision with trails or another cycle.
+ const spots=[[-55,-55],[-55,55],[55,-55],[55,55],[0,-58],[0,58],[-58,0],[58,0],[0,0]];
+ let chosen=spots[Math.floor(Math.random()*spots.length)];
+ let x=chosen[0]+(Math.random()-.5)*8,z=chosen[1]+(Math.random()-.5)*8;
+ const layer=Math.floor(Math.random()*3),baseY=layer*10;
+ player.root.position.set(x,terrainHeight(x,z,baseY)-.05,z);
+ player.yaw=Math.random()*Math.PI*2;player.dir.set(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
+ player.root.rotation.set(0,player.yaw,0);player.root.visible=true;scene.add(player.root);
+ player.alive=true;player.currentSpeed=0;player.steer=0;player.driftAmount=0;player.boosting=false;
+ player.grounded=true;player.verticalVelocity=0;player.jumpHeight=0;player.jumpLock=0;player.turnCooldown=.25;player.lastTrail=null;player.trailPoints=[];
+ immunityRemaining=3;graceRemaining=3;
+ showMessage('REBOOT // 3');toast('RESPAWNED // 3 SECONDS IMMUNITY');
+ sendPlayerState();
 }
 function updateCamera(dt){
  const p=player.root.position,d=player.dir;
