@@ -106,7 +106,8 @@ function renderRoster(){ $('playerList').innerHTML=matchRoster.map(p=>`${p.name}
 function renderScores(){const rows=[...scoreRows].sort((a,b)=>(b.score||0)-(a.score||0));$('scoreRows').innerHTML=rows.map((p,i)=>`${i+1}. ${String(p.name||'RIDER').replace(/[&<>"']/g,'')} — <b>${p.score||0}</b>${p.id===selfId?' (YOU)':''}`).join('<br>')||'Waiting for scores…';}
 function createRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('create',{name:$('playerName').value.trim()||'RIDER'});}
 function joinRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('join',{code:$('roomCode').value.trim().toUpperCase(),name:$('playerName').value.trim()||'RIDER'});}
-function startOnlineMatch(){if(!worldReady)return;soloMode=false;manualCamera=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';matchDuration=180;updateCamera(.2);running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;showMessage('5');}
+function focusArena(){if(renderer&&renderer.domElement){renderer.domElement.focus({preventScroll:true});}}
+function startOnlineMatch(){if(!worldReady)return;soloMode=false;manualCamera=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';matchDuration=180;updateCamera(.2);running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;focusArena();showMessage('5');}
 function startSinglePlayer(){
  // Remove focus from the name field before entering the arena so keyboard
  // controls are received by the game immediately.
@@ -120,7 +121,7 @@ function startSinglePlayer(){
  resetGame(roster,true);scoreRows=[{id:soloId,name:roster[0].name,score:0}];renderScores();
  $('score').textContent='000';$('rivals').textContent='00';matchDuration=180;updateCamera(.2);
  running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';
- clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;showMessage('5');
+ clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;focusArena();showMessage('5');
 }
 function applyRemoteState(m){for(const s of m.players||[]){if(s.id===selfId)continue;let c=remoteById.get(s.id);if(!c)continue;c.root.position.set(s.x,s.y,s.z);c.yaw=s.yaw;c.dir.set(-Math.sin(c.yaw),0,-Math.cos(c.yaw));c.root.rotation.y=c.yaw;c.alive=s.alive;c.root.visible=!!s.alive;if(s.alive)addTrail(c);}}
 function sendPlayerState(){if(!running||!player||!socket||socket.readyState!==WebSocket.OPEN)return;sendNet('state',{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z,yaw:player.yaw,alive:player.alive,boost:boost});}
@@ -129,7 +130,7 @@ const COLORS={player:0x32eaff,red:0xff315d,orange:0xffa43b,purple:0xb65cff,green
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function init(){
  renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio,.7));renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,.7));renderer.setSize(innerWidth,innerHeight);renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','GRID SURVIVOR game arena');renderer.domElement.style.outline='none';
  renderer.shadowMap.enabled=false;
  renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=1.0;
  document.body.prepend(renderer.domElement);
@@ -393,8 +394,8 @@ function update(dt){
  jumpPressed=false;
  // Input-driven throttle with inertia: releasing the keys removes engine power,
  // but the bike coasts and gradually loses speed instead of stopping instantly.
- const forwardHeld=!!(keys.ArrowUp||keys.KeyW||keys.w);
- const reverseHeld=!!(keys.ArrowDown||keys.KeyS||keys.s);
+ const forwardHeld=!!(keys.forward||keys.ArrowUp||keys.KeyW||keys.w);
+ const reverseHeld=!!(keys.reverse||keys.ArrowDown||keys.KeyS||keys.s);
  let targetSpeed=forwardHeld?18:(reverseHeld?-9:0);
  const activeRamp=ramps.find(r=>{const q=rampCoords(r,player.root.position.x,player.root.position.z);return q.t>=-.03&&q.t<=1.03&&q.lateral<r.width*.62;});
  const rampDot=activeRamp?player.dir.x*((activeRamp.x2-activeRamp.x1)/rampLengthFor(activeRamp))+player.dir.z*((activeRamp.z2-activeRamp.z1)/rampLengthFor(activeRamp)):0;
@@ -544,26 +545,30 @@ function start(){if(paused){paused=false;$('overlay').style.display='none';retur
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);if(running&&!paused&&!gameOver){/* subtle engine hum is intentionally omitted */}renderer.render(scene,camera);}
 function isTextEntryTarget(target){return !!target && (target.isContentEditable || target.matches('input, textarea, select, [contenteditable="true"]'));}
-// Capture controls at document level so focus on the menu button/canvas cannot swallow driving input.
+// Normalize both physical key codes and key values. The game canvas is focused
+// whenever a run begins, so W/S/A/D and Q/E are delivered consistently.
 function setDriveKey(e,down){
  const code=e.code||''; const key=(e.key||'').toLowerCase();
- const aliases={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',q:'KeyQ',e:'KeyE',arrowup:'ArrowUp',arrowdown:'ArrowDown',arrowleft:'ArrowLeft',arrowright:'ArrowRight',' ':'Space'};
- const normalized=code||aliases[key];
- if(!normalized)return;
+ const aliases={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',q:'KeyQ',e:'KeyE',arrowup:'ArrowUp',arrowdown:'ArrowDown',arrowleft:'ArrowLeft',arrowright:'ArrowRight',' ':'Space',shift:'ShiftLeft'};
+ const normalized=code||aliases[key]; if(!normalized)return;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(normalized))e.preventDefault();
- keys[normalized]=down;
- // Also retain letter aliases for browsers/keyboards that report key but not code.
- if(key)keys[key]=down;
+ keys[normalized]=down; if(key)keys[key]=down;
+ if((normalized==='KeyW'||key==='w')&&down)keys.forward=true; else if(normalized==='KeyW'||key==='w')keys.forward=false;
+ if((normalized==='KeyS'||key==='s')&&down)keys.reverse=true; else if(normalized==='KeyS'||key==='s')keys.reverse=false;
  if(down&&normalized==='Space'&&!e.repeat)jumpPressed=true;
 }
-document.addEventListener('keydown',e=>{
+function handleGameKeyDown(e){
  if(isTextEntryTarget(e.target))return;
  setDriveKey(e,true);
  if(e.repeat)return;
  if(e.code==='KeyC'||e.key?.toLowerCase()==='c'){manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');toast(chaseCamera?'CHASE CAMERA':'COCKPIT CAMERA');}
  if(e.code==='KeyP'||e.code==='Escape')togglePause();
-},true);
-document.addEventListener('keyup',e=>setDriveKey(e,false),true);
+}
+function handleGameKeyUp(e){setDriveKey(e,false);}
+document.addEventListener('keydown',handleGameKeyDown,true);
+window.addEventListener('keydown',handleGameKeyDown,true);
+document.addEventListener('keyup',handleGameKeyUp,true);
+window.addEventListener('keyup',handleGameKeyUp,true);
 // Prevent a held driving key from sticking when the player clicks into a text field.
 document.querySelectorAll('input, textarea, select').forEach(el=>el.addEventListener('focus',()=>{for(const k of Object.keys(keys))keys[k]=false;}));
 window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;});
