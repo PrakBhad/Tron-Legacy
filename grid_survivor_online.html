@@ -108,6 +108,9 @@ function createRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNe
 function joinRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('join',{code:$('roomCode').value.trim().toUpperCase(),name:$('playerName').value.trim()||'RIDER'});}
 function startOnlineMatch(){if(!worldReady)return;soloMode=false;manualCamera=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';matchDuration=180;updateCamera(.2);running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;showMessage('5');}
 function startSinglePlayer(){
+ // Remove focus from the name field before entering the arena so keyboard
+ // controls are received by the game immediately.
+ if(document.activeElement && typeof document.activeElement.blur==='function') document.activeElement.blur();
  if(!worldReady)return;
  soloMode=true;isHost=false;roomCode='';matchRoster=[];remoteById.clear();
  const soloId='solo-'+Math.random().toString(36).slice(2,8);
@@ -551,10 +554,13 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyC'){manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');toast(chaseCamera?'CHASE CAMERA':'COCKPIT CAMERA');}
  if(e.code==='KeyP'||e.code==='Escape')togglePause();
 });
-window.addEventListener('keyup',e=>{if(isTextEntryTarget(e.target))return;keys[e.code]=false;});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
 // Prevent a held driving key from sticking when the player clicks into a text field.
 document.querySelectorAll('input, textarea, select').forEach(el=>el.addEventListener('focus',()=>{for(const k of Object.keys(keys))keys[k]=false;}));
 window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;});
+// Also clear held controls whenever the arena starts or resumes.
+function clearDriveKeys(){for(const k of Object.keys(keys))keys[k]=false;jumpPressed=false;}
+$('singlePlayerBtn').addEventListener('click',()=>{clearDriveKeys();});
 $('startBtn').addEventListener('click',start);$('pauseBtn').addEventListener('click',togglePause);$('createRoomBtn').addEventListener('click',createRoom);$('joinRoomBtn').addEventListener('click',joinRoom);$('hostStartBtn').addEventListener('click',()=>sendNet('start'));$('singlePlayerBtn').addEventListener('click',startSinglePlayer);
 $('cameraBtn').addEventListener('click',()=>{manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');});
 
