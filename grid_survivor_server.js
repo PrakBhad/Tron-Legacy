@@ -4,6 +4,16 @@ const { WebSocketServer, WebSocket } = require('ws');
 
 const PORT = Number(process.env.PORT || 8080);
 const MAX_PLAYERS = 8;
+const DEFAULT_MATCH_SECONDS = 180;
+
+const MATCH_LENGTHS = {
+  '1': 60,
+  '3': 180,
+  '5': 300,
+  '10': 600,
+  endless: 0
+};
+
 const rooms = new Map();
 const clients = new Map();
 
@@ -33,6 +43,37 @@ const roster = room => [...room.players.values()].map(p => ({ id: p.id, name: p.
 const broadcast = (room, message) => {
   for (const p of room.players.values()) send(p.ws, message);
 };
+const durationLabel = seconds =>
+  seconds === 0 ? 'ENDLESS' :
+  `${seconds / 60} MINUTE${seconds === 60 ? '' : 'S'}`;
+
+function scoreTable(room) {
+  return [...room.players.values()]
+    .map(p => ({
+      id: p.id,
+      name: p.name,
+      score: p.score || 0,
+      alive: p.alive !== false
+    }))
+    .sort((a, b) => b.score - a.score);
+}
+
+function finishMatch(room, reason) {
+  if (room.ended) return;
+
+  room.ended = true;
+  const scores = scoreTable(room);
+
+  broadcast(room, {
+    type: 'ended',
+    reason,
+    scores,
+    winnerId: scores[0]?.id || null,
+    remaining: 0
+  });
+
+  console.log(`[match] ended ${room.code}: ${reason}`);
+}
 function spawn(index) {
   const slots = [
     [-48,-48,0,[0,0,-1]], [0,-48,1,[1,0,0]], [48,-48,2,[0,0,1]],
@@ -64,7 +105,17 @@ function detach(ws, removeClient = false) {
 
 wss.on('connection', ws => {
   const id = crypto.randomBytes(8).toString('hex');
-  const player = { id, ws, name: 'RIDER', room: null, spawn: null, lastBroadcast: 0 };
+  const player = {
+    id,
+    ws,
+    name: 'RIDER',
+    room: null,
+    spawn: null,
+    lastBroadcast: 0,
+    lastDerezzAt: 0,
+    score: 0,
+    alive: true
+  };
   clients.set(ws, player);
   send(ws, { type: 'welcome', id });
   console.log(`[connect] ${id}; clients=${clients.size}`);
@@ -77,14 +128,33 @@ wss.on('connection', ws => {
     if (message.type === 'create') {
       detach(ws, false);
       const code = makeCode();
-      const room = { code, hostId: id, players: new Map(), states: new Map(), started: false };
+      const room = {
+        code,
+        hostId: id,
+        players: new Map(),
+        states: new Map(),
+        started: false,
+        ended: false,
+        startedAt: null,
+        lastScoredSecond: 0,
+        matchDuration: DEFAULT_MATCH_SECONDS
+      };
       rooms.set(code, room);
       player.room = code;
       player.name = String(message.name || 'RIDER').trim().slice(0, 16) || 'RIDER';
       player.spawn = spawn(0);
+      player.score = 0;
+      player.alive = true;
       room.players.set(id, player);
       console.log(`[room] created ${code} by ${player.name}; rooms=${rooms.size}`);
-      return send(ws, { type: 'room', code, hostId: id, players: roster(room) });
+      return send(ws, {
+        type: 'room',
+        code,
+        hostId: id,
+        players: roster(room),
+        duration: room.matchDuration,
+        durationLabel: durationLabel(room.matchDuration)
+      });
     }
 
     if (message.type === 'join') {
@@ -101,8 +171,21 @@ wss.on('connection', ws => {
       player.spawn = spawn(room.players.size);
       room.players.set(id, player);
       console.log(`[room] ${player.name} joined ${code}; players=${room.players.size}`);
-      send(ws, { type: 'room', code, hostId: room.hostId, players: roster(room) });
-      broadcast(room, { type: 'roster', players: roster(room), hostId: room.hostId });
+      send(ws, {
+        type: 'room',
+        code,
+        hostId: room.hostId,
+        players: roster(room),
+        duration: room.matchDuration,
+        durationLabel: durationLabel(room.matchDuration)
+      });
+      broadcast(room, {
+        type: 'roster',
+        players: roster(room),
+        hostId: room.hostId,
+        duration: room.matchDuration,
+        durationLabel: durationLabel(room.matchDuration)
+      });
       return;
     }
 
