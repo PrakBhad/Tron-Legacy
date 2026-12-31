@@ -1,5 +1,7 @@
 const http = require('http');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const { WebSocketServer, WebSocket } = require('ws');
 
 const PORT = Number(process.env.PORT || 8080);
@@ -19,12 +21,55 @@ const clients = new Map();
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  if (url.pathname === '/health' || url.pathname === '/') {
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ service: 'GRID//SURVIVOR multiplayer relay', status: 'online', rooms: rooms.size, clients: clients.size }));
+
+  // Health check for Render
+  if (url.pathname === '/health') {
+    res.writeHead(200, {
+      'content-type': 'application/json',
+      'cache-control': 'no-store'
+    });
+
+    res.end(JSON.stringify({
+      service: 'GRID//SURVIVOR multiplayer relay',
+      status: 'online',
+      rooms: rooms.size,
+      clients: clients.size
+    }));
+
     return;
   }
-  res.writeHead(404, { 'content-type': 'text/plain' });
+
+  // Serve the actual game
+  if (url.pathname === '/' || url.pathname === '/index.html') {
+    const filePath = path.join(__dirname, 'grid_survivor_online.html');
+
+    fs.readFile(filePath, (err, data) => {
+      if (err) {
+        console.error('Could not load game HTML:', err);
+
+        res.writeHead(500, {
+          'content-type': 'text/plain'
+        });
+
+        res.end('Game HTML file not found. Check the filename in your repository.');
+        return;
+      }
+
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-cache'
+      });
+
+      res.end(data);
+    });
+
+    return;
+  }
+
+  res.writeHead(404, {
+    'content-type': 'text/plain'
+  });
+
   res.end('Not found');
 });
 
