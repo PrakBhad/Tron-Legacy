@@ -370,8 +370,18 @@ function randomSoloSpawn(index){
  return {x,y,z,layer,dir:[-Math.sin(angle),0,-Math.cos(angle)]};
 }
 function applyRemoteState(m){for(const s of m.players||[]){if(s.id===selfId)continue;let c=remoteById.get(s.id);if(!c)continue;c.root.position.set(s.x,s.y,s.z);c.yaw=s.yaw;c.dir.set(-Math.sin(c.yaw),0,-Math.cos(c.yaw));c.root.rotation.y=c.yaw;c.alive=s.alive;c.root.visible=!!s.alive;if(s.alive)addTrail(c);}}
-function sendPlayerState(){if(!running||!player||!socket||socket.readyState!==WebSocket.OPEN)return;sendNet('state',{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z,yaw:player.yaw,alive:player.alive,boost:boost});}
+function sendPlayerState(){
+ if(!running||soloMode||!player||!socket||socket.readyState!==WebSocket.OPEN)return;
 
+ sendNet('state',{
+  x:player.root.position.x,
+  y:player.root.position.y,
+  z:player.root.position.z,
+  yaw:player.yaw,
+  alive:player.alive,
+  boost:boost
+ });
+}
 const COLORS={player:0x32eaff,red:0xff315d,orange:0xffa43b,purple:0xb65cff,green:0x5dffb0};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function init(){
