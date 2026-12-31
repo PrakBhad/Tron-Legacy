@@ -74,6 +74,30 @@ const server = http.createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({ server });
+function heartbeat() {
+  this.isAlive = true;
+}
+
+wss.on('connection', ws => {
+  ws.isAlive = true;
+  ws.on('pong', heartbeat);
+});
+
+const heartbeatInterval = setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) {
+      console.log('[disconnect] Terminating inactive socket');
+      ws.terminate();
+      continue;
+    }
+
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 10000);
+
+wss.on('close', () => clearInterval(heartbeatInterval));
+
 const normalizeCode = value => String(value || '').toUpperCase().replace(/[\s-]/g, '').replace(/[^A-Z0-9]/g, '').slice(0, 6);
 const makeCode = () => {
   let value;
@@ -139,9 +163,24 @@ function detach(ws, removeClient = false) {
       rooms.delete(room.code);
       console.log(`[room] ${room.code} closed (empty)`);
     } else {
-      if (room.hostId === p.id) room.hostId = room.players.keys().next().value;
-      broadcast(room, { type: 'roster', players: roster(room), hostId: room.hostId });
+      if (room.hostId === p.id) {
+        room.hostId = room.players.keys().next().value;
+      }
+
+      broadcast(room, {
+        type: 'roster',
+        players: roster(room),
+        hostId: room.hostId
+      });
+
       broadcast(room, { type: 'left', id: p.id });
+
+      const alivePlayers = [...room.players.values()]
+        .filter(p => p.alive !== false);
+
+      if (room.started && !room.ended && alivePlayers.length <= 1) {
+        finishMatch(room, 'not_enough_players');
+      }
     }
   }
   p.room = null;
@@ -208,7 +247,12 @@ wss.on('connection', ws => {
       console.log(`[room] join attempt code=${code || '(empty)'} exists=${Boolean(room)} client=${id}`);
       if (!code || code.length !== 6) return send(ws, { type: 'error', message: 'ENTER THE 6-CHARACTER ROOM CODE' });
       if (!room) return send(ws, { type: 'error', message: `ROOM NOT FOUND (${code}) — CHECK THE HOST CODE AND SERVER` });
-      if (room.started) return send(ws, { type: 'error', message: 'MATCH ALREADY STARTED' });
+      if (room.started && !room.ended) {
+        return send(ws, {
+          type: 'error',
+          message: 'MATCH ALREADY STARTED'
+        });
+      }
       if (room.players.size >= MAX_PLAYERS) return send(ws, { type: 'error', message: 'ROOM IS FULL' });
       if (player.room) detach(ws, false);
       player.room = code;
@@ -272,9 +316,11 @@ wss.on('connection', ws => {
         return send(ws, { type: 'error', message: 'NEED AT LEAST 2 PLAYERS' });
       }
 
-      const durationKey = String(
-        message.duration ?? String(room.matchDuration / 60)
-      );
+      const durationKey = message.duration != null
+      ? String(message.duration)
+      : (room.matchDuration === 0
+          ? 'endless'
+          : String(room.matchDuration / 60));
 
       if (!Object.prototype.hasOwnProperty.call(MATCH_LENGTHS, durationKey)) {
         return send(ws, { type: 'error', message: 'INVALID MATCH LENGTH' });
@@ -308,7 +354,10 @@ wss.on('connection', ws => {
 
       return;
     }
-    if (message.type === 'state' && room.started && !room.ended) {
+    if (message.type === 'state' &&
+    room.started &&
+    !room.ended &&
+    !room.paused) {
       // Keep the server's player status synchronized.
       player.alive = message.alive !== false;
 
@@ -334,6 +383,54 @@ wss.on('connection', ws => {
 
       return;
     }
+
+    // Process player derezz notifications.
+    if (message.type === 'derezz' && room.started && !room.ended) {
+      const victimId = String(message.victimId || '');
+      const killerId = message.killerId
+        ? String(message.killerId)
+        : null;
+
+      // Only the victim can report their own death.
+      if (victimId !== id) return;
+
+      if (room.paused || !player.alive) return;
+
+      const now = Date.now();
+
+      if (now - player.lastDerezzAt < 500) return;
+
+      player.lastDerezzAt = now;
+      player.alive = false;
+
+      const state = room.states.get(id);
+      if (state) state.alive = false;
+
+      const killer = killerId ? room.players.get(killerId) : null;
+
+      if (killer && killer.id !== player.id) {
+        broadcast(room, {
+          type: 'derezz',
+          killerId: killer.id,
+          killerName: killer.name,
+          victimId: player.id,
+          victimName: player.name,
+          text: `${killer.name} derezzed ${player.name}`
+        });
+      } else {
+        broadcast(room, {
+          type: 'derezz',
+          killerId: null,
+          killerName: null,
+          victimId: player.id,
+          victimName: player.name,
+          text: `${player.name} was derezzed`
+        });
+      }
+
+      return;
+    }
+
   });
 
   ws.on('close', () => { detach(ws, true); console.log(`[disconnect] ${id}; clients=${clients.size}`); });
