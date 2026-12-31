@@ -894,19 +894,7 @@ function eliminate(c,killer=null){
  }
 
  const pos=c.root.position.clone();
-  // Single-player killfeed
-  if(soloMode){
-   const victimName=c.isPlayer?'YOU':(c.name||'RIDER');
-   const killerName=killer
-    ? (killer.isPlayer?'YOU':(killer.name||'UNKNOWN'))
-    : null;
-  
-   if(killerName){
-    showKillFeed(`${killerName} derezzed ${victimName}`);
-   }else{
-    showKillFeed(c.isPlayer?'YOU were derezzed':`${victimName} was derezzed`);
-   }
-  }
+
  const burst=new THREE.Group();scene.add(burst);
  for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.5),new THREE.MeshBasicMaterial({color:c.color}));m.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2));m.userData.v=new THREE.Vector3((Math.random()-.5)*9,Math.random()*8,(Math.random()-.5)*9);burst.add(m);}
  let life=0;const tick=()=>{if(!burst.parent)return;life+=.04;for(const m of burst.children){m.position.addScaledVector(m.userData.v,.04);m.userData.v.y-=.25;}if(life>1.1){scene.remove(burst);return;}requestAnimationFrame(tick);};tick();
