@@ -9,6 +9,11 @@
 :root{--cyan:#39eaff;--blue:#168dff;--red:#ff315d;--gold:#ffd36b;--panel:rgba(4,12,25,.82)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02050c;color:#eafaff;font-family:Rajdhani,Arial,sans-serif}
 canvas{display:block;position:fixed;inset:0}
+/* Hide the mouse cursor during active gameplay */
+body.game-playing,
+body.game-playing * {
+  cursor: none !important;
+}
 #vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.55) 100%);z-index:2}
 #scanlines{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.11;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(100,220,255,.12) 4px)}
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none;display:none}
@@ -224,6 +229,7 @@ function setOnlinePauseUI(isPaused, byName='A RIDER') {
 }
 function restoreLobbyUI() {
  paused=false; running=false; gameOver=false; roomCode=''; isHost=false; matchRoster=[];
+ document.body.classList.remove('game-playing');
  $('hud').style.display='none'; $('overlay').style.display='flex'; $('pausePanel').style.display='none'; $('resultActions').style.display='none'; $('endstats').style.display='none';
  $('playerName').style.display='block'; $('createRoomBtn').style.display=''; $('joinRoomBtn').style.display=''; $('singlePlayerBtn').style.display='block'; $('roomCode').style.display=''; $('netStatus').style.display=''; $('roomPanel').style.display='none'; $('soloOptions').style.display='none'; $('startBtn').style.display='none'; $('cameraBtn').style.display='';
  $('menudesc').textContent='Create a private room or join a friend. Up to 8 human lightcycles. No bots.';
@@ -295,7 +301,7 @@ function showKillFeed(message){
 function createRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('create',{name:$('playerName').value.trim()||'RIDER'});}
 function joinRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('join',{code:$('roomCode').value.trim().toUpperCase(),name:$('playerName').value.trim()||'RIDER'});}
 function focusArena(){if(renderer&&renderer.domElement){renderer.domElement.focus({preventScroll:true});}}
-function startOnlineMatch(settings={}){if(!worldReady)return;soloMode=false;onlineServerElapsed=0;onlineServerRemaining=Number(settings.duration??180)||null;onlineEndless=!!settings.endless;matchDuration=Number(settings.duration??180);onlineDurationLabel=settings.durationLabel||(onlineEndless?'ENDLESS':`${matchDuration/60} MINUTES`);manualCamera=false;cameraReady=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';$('timer').textContent=onlineEndless?'00:00':`${String(Math.floor(matchDuration/60)).padStart(2,'0')}:00`;updateCamera(.2);running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';$('pausePanel').style.display='none';$('resultActions').style.display='none';$('endstats').style.display='none';$('killFeed').innerHTML='';killFeedItems=[];clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;focusArena();showMessage('5');}
+function startOnlineMatch(settings={}){if(!worldReady)return;soloMode=false;onlineServerElapsed=0;onlineServerRemaining=Number(settings.duration??180)||null;onlineEndless=!!settings.endless;matchDuration=Number(settings.duration??180);onlineDurationLabel=settings.durationLabel||(onlineEndless?'ENDLESS':`${matchDuration/60} MINUTES`);manualCamera=false;cameraReady=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';$('timer').textContent=onlineEndless?'00:00':`${String(Math.floor(matchDuration/60)).padStart(2,'0')}:00`;updateCamera(.2);running=true;paused=false;gameOver=false;document.body.classList.add('game-playing');$('hud').style.display='block';$('overlay').style.display='none';$('pausePanel').style.display='none';$('resultActions').style.display='none';$('endstats').style.display='none';$('killFeed').innerHTML='';killFeedItems=[];clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;focusArena();showMessage('5');}
 function showSoloSetup(){
  $('menudesc').textContent='Configure your opponents and match rules before entering the arena.';
  $('soloOptions').style.display='block';$('singlePlayerBtn').style.display='none';
@@ -323,6 +329,7 @@ function startSinglePlayer(){
  $('soloOptions').style.display='none';$('hud').style.display='block';$('overlay').style.display='none';
  // Single-player must explicitly activate the simulation loop; resetGame only resets state.
  running=true;paused=false;gameOver=false;
+ document.body.classList.add('game-playing');
  clock.getDelta();clearDriveKeys();focusArena();showMessage('5');
 }
 function randomSoloSpawn(index){
@@ -834,6 +841,7 @@ function showMessage(t){$('message').textContent=t;$('message').style.opacity=1;
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=>$('toast').style.opacity=0,1300);}
 function finish(result={}){
  gameOver=true;running=false;paused=false;
+ document.body.classList.remove('game-playing');
  const rows=[...(result.scores||scoreRows)].sort((a,b)=>(b.score||0)-(a.score||0));scoreRows=rows;renderScores();
  const winner=rows[0];
  const reason=soloMode?(soloOptions.duration===0?'SOLO RUN COMPLETE // ENDLESS RUN':'SOLO RUN COMPLETE // TIME EXPIRED'):(result.reason==='player_left'?'MATCH ENDED // A PLAYER LEFT':(onlineEndless?'ENDLESS MATCH COMPLETE':'TIME EXPIRED // FINAL SCORES'));
@@ -852,8 +860,10 @@ function togglePause(){
  paused=!paused;
 
  if(paused){
+  document.body.classList.remove('game-playing');
   setOnlinePauseUI(true,'YOU');
  }else{
+  document.body.classList.add('game-playing');
   $('overlay').style.display='none';
   $('pausePanel').style.display='none';
   clearDriveKeys();
