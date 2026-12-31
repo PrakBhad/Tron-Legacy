@@ -216,12 +216,11 @@ function setOnlinePauseUI(isPaused, byName='A RIDER') {
  $('pausePanel').style.display = isPaused ? 'block' : 'none';
  $('resultActions').style.display = 'none';
  $('endstats').style.display = 'none';
- $('menudesc').textContent = isPaused ? `${byName} paused the match. All riders are suspended.` : 'Outlast the other programs. Every cycle leaves a permanent wall of light.';
- for (const id of ['playerName','createRoomBtn','joinRoomBtn','singlePlayerBtn','roomCode','netStatus','roomPanel','soloOptions','startBtn','cameraBtn']) {
+ $('menudesc').textContent = isPaused ? 'YOUR CYCLE IS PAUSED. OTHER RIDERS CONTINUE PLAYING.' : 'Outlast the other programs. Every cycle leaves a permanent wall of light.'; for (const id of ['playerName','createRoomBtn','joinRoomBtn','singlePlayerBtn','roomCode','netStatus','roomPanel','soloOptions','startBtn','cameraBtn']) {
   const el=$(id); if(el) el.style.display='none';
  }
  $('resumeMatchBtn').style.display = 'block';
- $('pauseStatus').textContent = 'MATCH CLOCK AND SCORING ARE PAUSED';
+ $('pauseStatus').textContent = 'YOUR CYCLE IS PAUSED // MATCH CONTINUES';
 }
 function restoreLobbyUI() {
  paused=false; running=false; gameOver=false; roomCode=''; isHost=false; matchRoster=[];
@@ -849,9 +848,17 @@ function finish(result={}){
 }
 function togglePause(){
  if(!running||gameOver)return;
- if(!soloMode){sendNet(paused?'resume':'pause');return;}
+
  paused=!paused;
- if(paused){setOnlinePauseUI(true,'YOU');}else{$('overlay').style.display='none';$('pausePanel').style.display='none';clearDriveKeys();focusArena();}
+
+ if(paused){
+  setOnlinePauseUI(true,'YOU');
+ }else{
+  $('overlay').style.display='none';
+  $('pausePanel').style.display='none';
+  clearDriveKeys();
+  focusArena();
+ }
 }
 function start(){if(paused){togglePause();return;}if(isHost)sendNet('start',{duration:$('onlineDuration').value});}
 
@@ -933,7 +940,7 @@ document.querySelectorAll('input, textarea, select').forEach(el=>el.addEventList
 window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;});
 // Also clear held controls whenever the arena starts or resumes.
 function clearDriveKeys(){for(const k of Object.keys(keys))keys[k]=false;}
-$('startBtn').addEventListener('click',start);$('pauseBtn').addEventListener('click',togglePause);$('resumeMatchBtn').addEventListener('click',()=>{if(soloMode){togglePause();}else sendNet('resume');});$('leaveMatchBtn').addEventListener('click',leaveMatch);$('leaveResultBtn').addEventListener('click',leaveMatch);$('rematchBtn').addEventListener('click',()=>{if(isHost)sendNet('rematch',{duration:$('onlineDuration').value});});$('createRoomBtn').addEventListener('click',createRoom);$('joinRoomBtn').addEventListener('click',joinRoom);$('hostStartBtn').addEventListener('click',()=>sendNet('start',{duration:$('onlineDuration').value}));
+$('startBtn').addEventListener('click',start);$('pauseBtn').addEventListener('click',togglePause);$('resumeMatchBtn').$('resumeMatchBtn').addEventListener('click',togglePause);$('leaveMatchBtn').addEventListener('click',leaveMatch);$('leaveResultBtn').addEventListener('click',leaveMatch);$('rematchBtn').addEventListener('click',()=>{if(isHost)sendNet('rematch',{duration:$('onlineDuration').value});});$('createRoomBtn').addEventListener('click',createRoom);$('joinRoomBtn').addEventListener('click',joinRoom);$('hostStartBtn').addEventListener('click',()=>sendNet('start',{duration:$('onlineDuration').value}));
  $('onlineDuration').addEventListener('change',()=>{if(isHost)sendNet('settings',{duration:$('onlineDuration').value});});
 $('singlePlayerBtn').addEventListener('click',showSoloSetup);$('soloBackBtn').addEventListener('click',hideSoloSetup);$('startSoloBtn').addEventListener('click',()=>{clearDriveKeys();try{startSinglePlayer();}catch(err){console.error('Single-player start failed:',err);netStatus('SINGLE PLAYER ERROR — CHECK CONSOLE');toast('SINGLE PLAYER FAILED TO START');}});
 $('cameraBtn').addEventListener('click',()=>{manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');});
