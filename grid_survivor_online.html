@@ -230,6 +230,7 @@ function setOnlinePauseUI(isPaused, byName='A RIDER') {
 function restoreLobbyUI() {
  paused=false; running=false; gameOver=false; roomCode=''; isHost=false; matchRoster=[];
  document.body.classList.remove('game-playing');
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  $('hud').style.display='none'; $('overlay').style.display='flex'; $('pausePanel').style.display='none'; $('resultActions').style.display='none'; $('endstats').style.display='none';
  $('playerName').style.display='block'; $('createRoomBtn').style.display=''; $('joinRoomBtn').style.display=''; $('singlePlayerBtn').style.display='block'; $('roomCode').style.display=''; $('netStatus').style.display=''; $('roomPanel').style.display='none'; $('soloOptions').style.display='none'; $('startBtn').style.display='none'; $('cameraBtn').style.display='';
  $('menudesc').textContent='Create a private room or join a friend. Up to 8 human lightcycles. No bots.';
@@ -301,7 +302,36 @@ function showKillFeed(message){
 function createRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('create',{name:$('playerName').value.trim()||'RIDER'});}
 function joinRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('join',{code:$('roomCode').value.trim().toUpperCase(),name:$('playerName').value.trim()||'RIDER'});}
 function focusArena(){if(renderer&&renderer.domElement){renderer.domElement.focus({preventScroll:true});}}
-function startOnlineMatch(settings={}){if(!worldReady)return;soloMode=false;onlineServerElapsed=0;onlineServerRemaining=Number(settings.duration??180)||null;onlineEndless=!!settings.endless;matchDuration=Number(settings.duration??180);onlineDurationLabel=settings.durationLabel||(onlineEndless?'ENDLESS':`${matchDuration/60} MINUTES`);manualCamera=false;cameraReady=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';$('timer').textContent=onlineEndless?'00:00':`${String(Math.floor(matchDuration/60)).padStart(2,'0')}:00`;updateCamera(.2);running=true;paused=false;gameOver=false;document.body.classList.add('game-playing');$('hud').style.display='block';$('overlay').style.display='none';$('pausePanel').style.display='none';$('resultActions').style.display='none';$('endstats').style.display='none';$('killFeed').innerHTML='';killFeedItems=[];clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;focusArena();showMessage('5');}
+function requestGameFullscreen(){
+ if(document.fullscreenElement)return Promise.resolve();
+ const root=document.documentElement;
+ if(!root.requestFullscreen)return Promise.resolve();
+ return root.requestFullscreen().catch(err=>{
+  console.warn('Fullscreen request failed; click the game area to retry:',err);
+ });
+}
+function pauseLocalMatch(){
+ if(!running||gameOver||paused)return;
+ paused=true;
+ document.body.classList.remove('game-playing');
+ setOnlinePauseUI(true,'YOU');
+ if(document.fullscreenElement){
+  document.exitFullscreen().catch(()=>{});
+ }
+}
+function resumeLocalMatch(){
+ if(!running||gameOver||!paused)return;
+ // This runs from the Resume button's click, satisfying browser fullscreen rules.
+ requestGameFullscreen();
+ paused=false;
+ document.body.classList.add('game-playing');
+ $('overlay').style.display='none';
+ $('pausePanel').style.display='none';
+ clearDriveKeys();
+ focusArena();
+}
+
+function startOnlineMatch(settings={}){if(!worldReady)return;soloMode=false;onlineServerElapsed=0;onlineServerRemaining=Number(settings.duration??180)||null;onlineEndless=!!settings.endless;matchDuration=Number(settings.duration??180);onlineDurationLabel=settings.durationLabel||(onlineEndless?'ENDLESS':`${matchDuration/60} MINUTES`);manualCamera=false;cameraReady=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';$('timer').textContent=onlineEndless?'00:00':`${String(Math.floor(matchDuration/60)).padStart(2,'0')}:00`;updateCamera(.2);running=true;paused=false;gameOver=false;document.body.classList.add('game-playing');requestGameFullscreen();$('hud').style.display='block';$('overlay').style.display='none';$('pausePanel').style.display='none';$('resultActions').style.display='none';$('endstats').style.display='none';$('killFeed').innerHTML='';killFeedItems=[];clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;focusArena();showMessage('5');}
 function showSoloSetup(){
  $('menudesc').textContent='Configure your opponents and match rules before entering the arena.';
  $('soloOptions').style.display='block';$('singlePlayerBtn').style.display='none';
@@ -330,6 +360,7 @@ function startSinglePlayer(){
  // Single-player must explicitly activate the simulation loop; resetGame only resets state.
  running=true;paused=false;gameOver=false;
  document.body.classList.add('game-playing');
+ requestGameFullscreen();
  clock.getDelta();clearDriveKeys();focusArena();showMessage('5');
 }
 function randomSoloSpawn(index){
@@ -842,6 +873,7 @@ function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout
 function finish(result={}){
  gameOver=true;running=false;paused=false;
  document.body.classList.remove('game-playing');
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  const rows=[...(result.scores||scoreRows)].sort((a,b)=>(b.score||0)-(a.score||0));scoreRows=rows;renderScores();
  const winner=rows[0];
  const reason=soloMode?(soloOptions.duration===0?'SOLO RUN COMPLETE // ENDLESS RUN':'SOLO RUN COMPLETE // TIME EXPIRED'):(result.reason==='player_left'?'MATCH ENDED // A PLAYER LEFT':(onlineEndless?'ENDLESS MATCH COMPLETE':'TIME EXPIRED // FINAL SCORES'));
@@ -856,18 +888,10 @@ function finish(result={}){
 }
 function togglePause(){
  if(!running||gameOver)return;
-
- paused=!paused;
-
  if(paused){
-  document.body.classList.remove('game-playing');
-  setOnlinePauseUI(true,'YOU');
+  resumeLocalMatch();
  }else{
-  document.body.classList.add('game-playing');
-  $('overlay').style.display='none';
-  $('pausePanel').style.display='none';
-  clearDriveKeys();
-  focusArena();
+  pauseLocalMatch();
  }
 }
 function start(){if(paused){togglePause();return;}if(isHost)sendNet('start',{duration:$('onlineDuration').value});}
@@ -933,15 +957,29 @@ function handleGameKeyDown(e){
   }else lastShiftTap=now;
  }
  if(e.code==='KeyC'||e.key?.toLowerCase()==='c'){manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');toast(chaseCamera?'CHASE CAMERA':'COCKPIT CAMERA');}
- if (e.code === 'Escape') {
+ if(e.code==='Escape'&&running&&!gameOver&&!paused){
   e.preventDefault();
-  togglePause();
+  pauseLocalMatch();
 }
 }
 function handleGameKeyUp(e){setDriveKey(e,false);}
 // Register once: the document listener also receives bubbled window events.
 document.addEventListener('keydown',handleGameKeyDown,true);
 document.addEventListener('keyup',handleGameKeyUp,true);
+// Online start messages arrive asynchronously, so the first gameplay click
+// supplies the user gesture needed by browsers to enter fullscreen.
+document.addEventListener('pointerdown',()=>{
+ if(running&&!paused&&!gameOver&&!document.fullscreenElement){
+  requestGameFullscreen();
+ }
+},true);
+// If fullscreen is exited through browser controls, pause the local rider.
+document.addEventListener('fullscreenchange',()=>{
+ if(running&&!paused&&!gameOver&&!document.fullscreenElement){
+  pauseLocalMatch();
+ }
+});
+
 // Close the WebSocket on navigation/tab close so the server removes this rider.
 window.addEventListener('pagehide',()=>{try{if(socket&&socket.readyState===WebSocket.OPEN)socket.close(1000,'page closed');}catch(_){}});
 
