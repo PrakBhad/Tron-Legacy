@@ -305,12 +305,13 @@ wss.on('connection', ws => {
 
       return;
     }
-    if (message.type === 'start') {
+    if (message.type === 'start' || message.type === 'rematch') {
       if (room.hostId !== id) {
         return send(ws, { type: 'error', message: 'ONLY THE HOST CAN START' });
       }
 
-      if (room.started || room.ended) return;
+      if (message.type === 'start' && (room.started || room.ended)) return;
+      if (message.type === 'rematch' && !room.ended) return;
 
       if (room.players.size < 2) {
         return send(ws, { type: 'error', message: 'NEED AT LEAST 2 PLAYERS' });
@@ -329,6 +330,9 @@ wss.on('connection', ws => {
       room.matchDuration = MATCH_LENGTHS[durationKey];
       room.started = true;
       room.ended = false;
+      room.paused = false;
+      room.pausedAt = null;
+      room.states.clear();
 
       // Start the actual match clock after the 5-second countdown.
       room.startedAt = Date.now() + 5000;
