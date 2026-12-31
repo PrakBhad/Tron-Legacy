@@ -197,6 +197,8 @@ wss.on('connection', ws => {
     spawn: null,
     lastBroadcast: 0,
     lastDerezzAt: 0,
+    collisionCooldownUntil: 0,
+    collisionLockUntil: 0,
     score: 0,
     alive: true
   };
@@ -413,7 +415,11 @@ wss.on('connection', ws => {
       // AUTHORITATIVE BIKE-TO-BIKE COLLISION DETECTION
       const current = room.states.get(id);
       
-      if (current.alive && !current.immune) {
+      if (
+        current.alive &&
+        !current.immune &&
+        Date.now() >= (player.collisionCooldownUntil || 0)
+      ) {        
         for (const otherState of room.states.values()) {
           if (otherState.id === id) continue;
           if (!otherState.alive || otherState.immune) continue;
@@ -429,6 +435,12 @@ wss.on('connection', ws => {
       
           const otherPlayer = room.players.get(otherState.id);
           if (!otherPlayer || !otherPlayer.alive) continue;
+
+          const collisionNow = Date.now();
+
+          if (collisionNow < (otherPlayer.collisionCooldownUntil || 0)) {
+            continue;
+          }
       
           const mySpeed = Math.abs(current.speed);
           const otherSpeed = Math.abs(otherState.speed);
@@ -455,6 +467,10 @@ wss.on('connection', ws => {
             });
           }
       
+          // Prevent this collision from being processed repeatedly.
+          player.collisionCooldownUntil = collisionNow + 3000;
+          otherPlayer.collisionCooldownUntil = collisionNow + 3000;
+          
           if (difference <= 1.25) {
             // Almost equal speeds: both riders are derezzed.
             serverDerezz(player, otherPlayer);
