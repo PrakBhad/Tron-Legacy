@@ -396,8 +396,9 @@ wss.on('connection', ws => {
     !room.ended &&
     !room.paused) {
       // Keep the server's player status synchronized.
-      player.alive = message.alive !== false;
-
+      player.alive = message.alive !== false &&
+      Date.now() >= (player.collisionLockUntil || 0);
+      
       room.states.set(id, {
         id,
         x: Number(message.x) || 0,
@@ -408,6 +409,65 @@ wss.on('connection', ws => {
         immune: message.immune === true,
         alive: player.alive
       });
+
+      // AUTHORITATIVE BIKE-TO-BIKE COLLISION DETECTION
+      const current = room.states.get(id);
+      
+      if (current.alive && !current.immune) {
+        for (const otherState of room.states.values()) {
+          if (otherState.id === id) continue;
+          if (!otherState.alive || otherState.immune) continue;
+      
+          // Different arena floors cannot collide.
+          if (Math.abs(current.y - otherState.y) > 3.2) continue;
+      
+          const dx = current.x - otherState.x;
+          const dz = current.z - otherState.z;
+      
+          // Collision distance: 2.6 units.
+          if (dx * dx + dz * dz >= 6.76) continue;
+      
+          const otherPlayer = room.players.get(otherState.id);
+          if (!otherPlayer || !otherPlayer.alive) continue;
+      
+          const mySpeed = Math.abs(current.speed);
+          const otherSpeed = Math.abs(otherState.speed);
+          const difference = Math.abs(mySpeed - otherSpeed);
+      
+          function serverDerezz(victim, killer) {
+            if (!victim.alive) return;
+      
+            victim.alive = false;
+            victim.collisionLockUntil = Date.now() + 2500;
+      
+            const victimState = room.states.get(victim.id);
+            if (victimState) victimState.alive = false;
+      
+            broadcast(room, {
+              type: 'derezz',
+              victimId: victim.id,
+              victimName: victim.name,
+              killerId: killer ? killer.id : null,
+              killerName: killer ? killer.name : null,
+              text: killer
+                ? `${killer.name} derezzed ${victim.name}`
+                : `${victim.name} was derezzed`
+            });
+          }
+      
+          if (difference <= 1.25) {
+            // Almost equal speeds: both riders are derezzed.
+            serverDerezz(player, otherPlayer);
+            serverDerezz(otherPlayer, player);
+          } else if (mySpeed > otherSpeed) {
+            serverDerezz(otherPlayer, player);
+          } else {
+            serverDerezz(player, otherPlayer);
+          }
+      
+          break;
+        }
+      }
 
       const now = Date.now();
 
