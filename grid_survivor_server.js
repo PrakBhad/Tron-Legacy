@@ -404,6 +404,8 @@ wss.on('connection', ws => {
         y: Number(message.y) || 0,
         z: Number(message.z) || 0,
         yaw: Number(message.yaw) || 0,
+        speed: Number(message.speed) || 0,
+        immune: message.immune === true,
         alive: player.alive
       });
 
