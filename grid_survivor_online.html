@@ -286,8 +286,23 @@ function handleNet(m){
   if(Number.isFinite(onlineServerElapsed))elapsed=onlineServerElapsed;
   return;
  }
- if(m.type==='derezz'){showKillFeed(m.text||`${m.killerName||'UNKNOWN'} derezzed ${m.victimName||'RIDER'}`);return;}
- if(m.type==='ended'){scoreRows=m.scores||scoreRows;renderScores();finish(m);return;}
+if(m.type==='derezz'){
+  showKillFeed(m.text||`${m.killerName||'UNKNOWN'} derezzed ${m.victimName||'RIDER'}`);
+
+  // Derezz the local player if they are the victim.
+  if(m.victimId===selfId){
+    const killer=remoteById.get(m.killerId)||null;
+    eliminate(player,killer);
+  }else{
+    // Remove the victim from the remote player's view.
+    const victim=remoteById.get(m.victimId);
+    if(victim)eliminate(victim);
+  }
+
+  return;
+}
+
+if(m.type==='ended'){scoreRows=m.scores||scoreRows;renderScores();finish(m);return;}
 }
 function renderRoster(){
  const durationText=onlineDurationLabel||'3 MINUTES';
@@ -853,40 +868,7 @@ function update(dt){
    }
   }
  }
-   // MULTIPLAYER BIKE-TO-BIKE COLLISION
- if(!soloMode && player.alive && respawnRemaining<=0){
-  for(const opponent of remoteById.values()){
-   if(!opponent.alive)continue;
 
-   // Ignore collisions during spawn immunity.
-   if(immunityRemaining>0 || opponent.remoteImmune)continue;
-
-   // Different arena floors cannot collide.
-   if(Math.abs(player.root.position.y-opponent.root.position.y)>3.2)continue;
-
-   const dx=player.root.position.x-opponent.root.position.x;
-   const dz=player.root.position.z-opponent.root.position.z;
-
-   // Bike collision radius.
-   if(dx*dx+dz*dz>=6.76)continue;
-
-   const mySpeed=Math.abs(player.currentSpeed||0);
-   const enemySpeed=Math.abs(opponent.currentSpeed||0);
-   const difference=Math.abs(mySpeed-enemySpeed);
-
-   // Equal speeds: both riders report their own collision.
-   // Otherwise, only the slower rider reports being derezzed.
-   if(difference<=1.25 || mySpeed<enemySpeed){
-    sendNet('derezz',{
-     victimId:selfId,
-     killerId:opponent.netId
-    });
-
-    eliminate(player,opponent);
-    break;
-   }
-  }
- }
  const killsHud=$('kills');if(killsHud)killsHud.textContent=String(kills).padStart(2,'0');const rivalsHud=$('rivals');if(rivalsHud)rivalsHud.textContent=String(cycles.filter(c=>c.remote&&c.alive).length).padStart(2,'0');
  const remaining=matchDuration===0?Infinity:Math.max(0,matchDuration-elapsed);const countUp=(soloMode&&soloOptions.duration===0)||(!soloMode&&onlineEndless);const clockValue=countUp?elapsed:remaining;const m=Math.floor(clockValue/60),s=Math.floor(clockValue%60);$('timer').textContent=(countUp?'+':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
  if(soloMode){const soloScore=scoreRows[0];if(soloScore){soloScore.score=Math.floor(elapsed);$('score').textContent=String(soloScore.score).padStart(3,'0');renderScores();}if(remaining<=0){finish({scores:scoreRows,reason:'time'});return;}}
