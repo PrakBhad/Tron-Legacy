@@ -24,22 +24,54 @@ canvas{display:block;position:fixed;inset:0}
   inset: 0;
   z-index: 10;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 16px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 20px 16px;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   background: radial-gradient(
     ellipse at 50% 42%,
     rgba(8,36,65,.52),
     rgba(1,4,12,.94) 68%
   );
 }
+
+/* The overlay owns scrolling; the menu itself must never create a scrollbar. */
+#overlay .menu {
+  position: relative;
+  width: min(620px, 100%);
+  max-height: none !important;
+  height: auto;
+  overflow: visible !important;
+  overscroll-behavior: auto;
+  flex: 0 0 auto;
+  margin: 0 auto;
+}
+
+#overlay::-webkit-scrollbar {
+  width: 10px;
+}
+#overlay::-webkit-scrollbar-track {
+  background: #020812;
+}
+#overlay::-webkit-scrollbar-thumb {
+  background: #087e99;
+  border: 2px solid #020812;
+  border-radius: 8px;
+}
+#overlay {
+  scrollbar-width: thin;
+  scrollbar-color: #087e99 #020812;
+}
 .menu {
   width: min(620px, 100%);
-  max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  max-height: none;
+  overflow: visible;
   padding: clamp(18px, 4vw, 42px);
 }
 .menu:before,.menu:after{content:"";position:absolute;width:45px;height:3px;background:var(--cyan);box-shadow:0 0 15px var(--cyan)}.menu:before{top:-2px;left:-1px}.menu:after{bottom:-2px;right:-1px}
@@ -104,98 +136,6 @@ button:hover{filter:brightness(1.35);box-shadow:0 0 32px #00cfff88;transform:tra
     letter-spacing: 2px;
   }
 }
-
-/* MAIN MENU VIEWPORT / SCROLL FIX */
-html, body {
-  width: 100%;
-  max-width: 100%;
-  overflow: hidden !important;
-}
-
-#overlay {
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-  overflow: hidden; /* prevent a second, outer scrollbar */
-}
-
-#overlay > .menu {
-  position: relative;
-  flex: 0 1 620px;
-  width: min(620px, calc(100vw - 24px));
-  max-width: 100%;
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
-  margin: auto;
-  padding: clamp(16px, 2.5vh, 28px) clamp(16px, 3vw, 30px);
-  overflow-x: hidden;
-  overflow-y: auto; /* only the menu scrolls when content is taller */
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #398ca2 rgba(2, 12, 22, .5);
-}
-
-#overlay > .menu::-webkit-scrollbar {
-  width: 7px;
-}
-#overlay > .menu::-webkit-scrollbar-track {
-  background: rgba(2, 12, 22, .5);
-}
-#overlay > .menu::-webkit-scrollbar-thumb {
-  background: #398ca2;
-  border-radius: 8px;
-}
-
-@media (max-height: 900px) {
-  #overlay > .menu {
-    padding-top: 14px;
-    padding-bottom: 14px;
-  }
-
-  #overlay .menu h1 {
-    margin: 10px 0 6px;
-    font-size: clamp(34px, 6vh, 56px);
-  }
-
-  #overlay .menu .subtitle {
-    margin-bottom: 14px;
-  }
-
-  #overlay .menu .desc {
-    margin-bottom: 14px;
-    line-height: 1.35;
-  }
-
-  #overlay .menu .controls {
-    padding: 10px 0 12px;
-    gap: 7px 12px;
-  }
-
-  #overlay .menu button {
-    padding-top: 11px;
-    padding-bottom: 11px;
-  }
-
-  #overlay .menu .primary {
-    margin-top: 14px;
-  }
-}
-
-@media (max-width: 600px) {
-  #overlay {
-    padding: 8px;
-  }
-
-  #overlay > .menu {
-    width: calc(100vw - 16px);
-    max-height: calc(100dvh - 16px);
-  }
-}
-
 </style>
 </head>
 <body>
