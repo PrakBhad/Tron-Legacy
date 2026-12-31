@@ -916,7 +916,10 @@ function handleGameKeyDown(e){
   }else lastShiftTap=now;
  }
  if(e.code==='KeyC'||e.key?.toLowerCase()==='c'){manualCamera=false;chaseCamera=!chaseCamera;$('cameraBtn').textContent='CAMERA: '+(chaseCamera?'CHASE':'COCKPIT');toast(chaseCamera?'CHASE CAMERA':'COCKPIT CAMERA');}
- if(e.code==='KeyP'||e.code==='Escape')togglePause();
+ if (e.code === 'Escape') {
+  e.preventDefault();
+  togglePause();
+}
 }
 function handleGameKeyUp(e){setDriveKey(e,false);}
 // Register once: the document listener also receives bubbled window events.

@@ -358,6 +358,39 @@ wss.on('connection', ws => {
 
       return;
     }
+    // Pause the multiplayer match for everyone.
+    if (message.type === 'pause') {
+      if (!room.started || room.ended || room.paused) return;
+
+      room.paused = true;
+      room.pausedAt = Date.now();
+
+      broadcast(room, {
+        type: 'paused',
+        name: player.name
+      });
+
+      console.log(`[match] paused ${room.code} by ${player.name}`);
+      return;
+    }
+
+    // Resume the multiplayer match for everyone.
+    if (message.type === 'resume') {
+      if (!room.started || room.ended || !room.paused) return;
+
+      // Exclude paused time from the match clock.
+      if (room.pausedAt) {
+        room.startedAt += Date.now() - room.pausedAt;
+      }
+
+      room.paused = false;
+      room.pausedAt = null;
+
+      broadcast(room, { type: 'resumed' });
+
+      console.log(`[match] resumed ${room.code}`);
+      return;
+    }
     if (message.type === 'state' &&
     room.started &&
     !room.ended &&
@@ -447,7 +480,7 @@ wss.on('connection', ws => {
 
 setInterval(() => {
   for (const room of rooms.values()) {
-    if (!room.started || room.ended || !room.startedAt) {
+    if (!room.started || room.ended || room.paused || !room.startedAt) {
       continue;
     }
 
