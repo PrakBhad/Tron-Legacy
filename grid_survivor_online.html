@@ -104,6 +104,98 @@ button:hover{filter:brightness(1.35);box-shadow:0 0 32px #00cfff88;transform:tra
     letter-spacing: 2px;
   }
 }
+
+/* MAIN MENU VIEWPORT / SCROLL FIX */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden !important;
+}
+
+#overlay {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  overflow: hidden; /* prevent a second, outer scrollbar */
+}
+
+#overlay > .menu {
+  position: relative;
+  flex: 0 1 620px;
+  width: min(620px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(16px, 2.5vh, 28px) clamp(16px, 3vw, 30px);
+  overflow-x: hidden;
+  overflow-y: auto; /* only the menu scrolls when content is taller */
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #398ca2 rgba(2, 12, 22, .5);
+}
+
+#overlay > .menu::-webkit-scrollbar {
+  width: 7px;
+}
+#overlay > .menu::-webkit-scrollbar-track {
+  background: rgba(2, 12, 22, .5);
+}
+#overlay > .menu::-webkit-scrollbar-thumb {
+  background: #398ca2;
+  border-radius: 8px;
+}
+
+@media (max-height: 900px) {
+  #overlay > .menu {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  #overlay .menu h1 {
+    margin: 10px 0 6px;
+    font-size: clamp(34px, 6vh, 56px);
+  }
+
+  #overlay .menu .subtitle {
+    margin-bottom: 14px;
+  }
+
+  #overlay .menu .desc {
+    margin-bottom: 14px;
+    line-height: 1.35;
+  }
+
+  #overlay .menu .controls {
+    padding: 10px 0 12px;
+    gap: 7px 12px;
+  }
+
+  #overlay .menu button {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+
+  #overlay .menu .primary {
+    margin-top: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  #overlay {
+    padding: 8px;
+  }
+
+  #overlay > .menu {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+}
+
 </style>
 </head>
 <body>
