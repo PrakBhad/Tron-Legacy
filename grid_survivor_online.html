@@ -105,6 +105,7 @@ const keys={},up=new THREE.Vector3(0,1,0),tempV=new THREE.Vector3();
 // Online room transport: the server relays authoritative roster/start events and player snapshots.
 const SERVER_URL=(new URLSearchParams(location.search).get('server')||'wss://tron-legacy.onrender.com').replace(/\/$/,'');
 let socket=null,netReady=false,selfId=null,roomCode='',isHost=false,matchRoster=[],lastNetSend=0,remoteById=new Map(),lastRemoteTrail=0,scoreRows=[],matchDuration=180,soloMode=false,onlineEndless=false,onlineDurationLabel='3 MINUTES',killFeedItems=[];
+let onlineServerElapsed=null,onlineServerRemaining=null;
 let soloOptions={botCount:4,difficulty:'normal',duration:180};
 function netStatus(s){$('netStatus').textContent=s;}
 function sendNet(type,data={}){if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...data}));}
@@ -144,8 +145,9 @@ function handleNet(m){
   scoreRows=m.scores||[];renderScores();
   const me=scoreRows.find(p=>p.id===selfId);
   if(me)$('score').textContent=String(me.score||0).padStart(3,'0');
-  if(Number.isFinite(m.remaining)&&!onlineEndless)elapsed=Math.max(0,matchDuration-m.remaining);
-  else if(onlineEndless&&Number.isFinite(m.elapsed))elapsed=m.elapsed;
+  if(Number.isFinite(m.elapsed))onlineServerElapsed=m.elapsed;
+  onlineServerRemaining=Number.isFinite(m.remaining)?m.remaining:null;
+  if(Number.isFinite(onlineServerElapsed))elapsed=onlineServerElapsed;
   return;
  }
  if(m.type==='derezz'){showKillFeed(m.text||`${m.killerName||'UNKNOWN'} derezzed ${m.victimName||'RIDER'}`);return;}
@@ -170,7 +172,7 @@ function showKillFeed(message){
 function createRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('create',{name:$('playerName').value.trim()||'RIDER'});}
 function joinRoom(){if(!netReady)return netStatus('WAITING FOR SERVER');sendNet('join',{code:$('roomCode').value.trim().toUpperCase(),name:$('playerName').value.trim()||'RIDER'});}
 function focusArena(){if(renderer&&renderer.domElement){renderer.domElement.focus({preventScroll:true});}}
-function startOnlineMatch(settings={}){if(!worldReady)return;soloMode=false;onlineEndless=!!settings.endless;matchDuration=Number(settings.duration??180);onlineDurationLabel=settings.durationLabel||(onlineEndless?'ENDLESS':`${matchDuration/60} MINUTES`);manualCamera=false;cameraReady=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';$('timer').textContent=onlineEndless?'00:00':`${String(Math.floor(matchDuration/60)).padStart(2,'0')}:00`;updateCamera(.2);running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';$('killFeed').innerHTML='';killFeedItems=[];clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;focusArena();showMessage('5');}
+function startOnlineMatch(settings={}){if(!worldReady)return;soloMode=false;onlineServerElapsed=0;onlineServerRemaining=Number(settings.duration??180)||null;onlineEndless=!!settings.endless;matchDuration=Number(settings.duration??180);onlineDurationLabel=settings.durationLabel||(onlineEndless?'ENDLESS':`${matchDuration/60} MINUTES`);manualCamera=false;cameraReady=false;cameraOrbitYaw=0;cameraOrbitPitch=.28;cameraOrbitDistance=15;resetGame(matchRoster);scoreRows=matchRoster.map(p=>({id:p.id,name:p.name,score:0}));renderScores();$('score').textContent='000';$('timer').textContent=onlineEndless?'00:00':`${String(Math.floor(matchDuration/60)).padStart(2,'0')}:00`;updateCamera(.2);running=true;paused=false;gameOver=false;$('hud').style.display='block';$('overlay').style.display='none';$('killFeed').innerHTML='';killFeedItems=[];clock.getDelta();for(const k of Object.keys(keys))keys[k]=false;focusArena();showMessage('5');}
 function showSoloSetup(){
  $('menudesc').textContent='Configure your opponents and match rules before entering the arena.';
  $('soloOptions').style.display='block';$('singlePlayerBtn').style.display='none';
@@ -495,7 +497,7 @@ function update(dt){
   if(countdownRemaining===0){showMessage('DRIVE!');}
   updateCamera(dt);drawMap();return;
  }
- elapsed+=dt;updateTrailAging();graceRemaining=Math.max(0,graceRemaining-dt);immunityRemaining=Math.max(0,immunityRemaining-dt);player.turnCooldown=Math.max(0,player.turnCooldown-dt);
+ if(soloMode)elapsed+=dt;else if(Number.isFinite(onlineServerElapsed))elapsed=onlineServerElapsed;updateTrailAging();graceRemaining=Math.max(0,graceRemaining-dt);immunityRemaining=Math.max(0,immunityRemaining-dt);player.turnCooldown=Math.max(0,player.turnCooldown-dt);
  // Keep the HUD clock advancing during the respawn delay as well as normal play.
  // Previously this branch returned before updating the timer, making the match
  // appear frozen whenever the rider was waiting to respawn.
@@ -503,7 +505,12 @@ function update(dt){
  // Single-player bots reboot automatically after being derezzed. Their timers
  // continue even while the human player is waiting for their own respawn.
  if(soloMode){for(const bot of cycles){if(bot.isPlayer||bot.remote||bot.alive)continue;bot.botRespawnRemaining=Math.max(0,(bot.botRespawnRemaining||0)-dt);if(bot.botRespawnRemaining===0)respawnBot(bot);}}
- $('timer').textContent=(!soloMode&&onlineEndless)?('+'+String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0')):String(Math.floor(earlyRemaining/60)).padStart(2,'0')+':'+String(Math.floor(earlyRemaining%60)).padStart(2,'0');
+ if(!soloMode && onlineServerElapsed!==null){
+  const clockValue=onlineEndless?onlineServerElapsed:(onlineServerRemaining??Math.max(0,matchDuration-onlineServerElapsed));
+  $('timer').textContent=(onlineEndless?'+':'')+String(Math.floor(clockValue/60)).padStart(2,'0')+':'+String(Math.floor(clockValue%60)).padStart(2,'0');
+ }else{
+  $('timer').textContent=(!soloMode&&onlineEndless)?('+'+String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0')):String(Math.floor(earlyRemaining/60)).padStart(2,'0')+':'+String(Math.floor(earlyRemaining%60)).padStart(2,'0');
+ }
  if(soloMode&&scoreRows[0]){scoreRows[0].score=Math.floor(elapsed);$('score').textContent=String(scoreRows[0].score).padStart(3,'0');for(const row of scoreRows.slice(1))if(cycles.some(c=>c.name===row.name&&c.alive))row.score=Math.floor(elapsed);}
  if(respawnRemaining>0){player.root.visible=false;respawnRemaining=Math.max(0,respawnRemaining-dt);if(respawnRemaining===0)respawnPlayer();updateCamera(dt);drawMap();if(earlyRemaining<=0&&soloMode){finish({scores:scoreRows,reason:'time'});return;}if(performance.now()-lastNetSend>50){lastNetSend=performance.now();sendPlayerState();}return;}
  // Do not hide the entire bike during immunity. The old whole-object blink

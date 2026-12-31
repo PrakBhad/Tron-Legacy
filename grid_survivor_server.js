@@ -236,30 +236,162 @@ wss.on('connection', ws => {
 
     const room = player.room ? rooms.get(player.room) : null;
     if (!room) return send(ws, { type: 'error', message: 'CREATE OR JOIN A ROOM FIRST' });
-    if (message.type === 'start') {
-      if (room.hostId !== id) return send(ws, { type: 'error', message: 'ONLY THE HOST CAN START' });
-      if (room.started) return;
-      if (room.players.size < 2) return send(ws, { type: 'error', message: 'NEED AT LEAST 2 PLAYERS' });
-      room.started = true;
-      console.log(`[match] started ${room.code} with ${room.players.size} players`);
-      return broadcast(room, { type: 'started', players: roster(room) });
-    }
-    if (message.type === 'state' && room.started) {
-      room.states.set(id, {
-        id, x: Number(message.x) || 0, y: Number(message.y) || 0,
-        z: Number(message.z) || 0, yaw: Number(message.yaw) || 0,
-        alive: message.alive !== false
+    if (message.type === 'settings') {
+      if (room.started) {
+        return send(ws, { type: 'error', message: 'MATCH ALREADY STARTED' });
+      }
+
+      if (room.hostId !== id) {
+        return send(ws, { type: 'error', message: 'ONLY THE HOST CAN CHANGE SETTINGS' });
+      }
+
+      const durationKey = String(message.duration);
+
+      if (!Object.prototype.hasOwnProperty.call(MATCH_LENGTHS, durationKey)) {
+        return send(ws, { type: 'error', message: 'INVALID MATCH LENGTH' });
+      }
+
+      room.matchDuration = MATCH_LENGTHS[durationKey];
+
+      broadcast(room, {
+        type: 'settings',
+        duration: room.matchDuration,
+        durationLabel: durationLabel(room.matchDuration)
       });
+
+      return;
+    }
+    if (message.type === 'start') {
+      if (room.hostId !== id) {
+        return send(ws, { type: 'error', message: 'ONLY THE HOST CAN START' });
+      }
+
+      if (room.started || room.ended) return;
+
+      if (room.players.size < 2) {
+        return send(ws, { type: 'error', message: 'NEED AT LEAST 2 PLAYERS' });
+      }
+
+      const durationKey = String(
+        message.duration ?? String(room.matchDuration / 60)
+      );
+
+      if (!Object.prototype.hasOwnProperty.call(MATCH_LENGTHS, durationKey)) {
+        return send(ws, { type: 'error', message: 'INVALID MATCH LENGTH' });
+      }
+
+      room.matchDuration = MATCH_LENGTHS[durationKey];
+      room.started = true;
+      room.ended = false;
+
+      // Start the actual match clock after the 5-second countdown.
+      room.startedAt = Date.now() + 5000;
+      room.lastScoredSecond = 0;
+
+      for (const p of room.players.values()) {
+        p.score = 0;
+        p.alive = true;
+      }
+
+      console.log(
+        `[match] started ${room.code}; duration=${durationLabel(room.matchDuration)}`
+      );
+
+      broadcast(room, {
+        type: 'started',
+        players: roster(room),
+        duration: room.matchDuration,
+        endless: room.matchDuration === 0,
+        durationLabel: durationLabel(room.matchDuration),
+        countdown: 5
+      });
+
+      return;
+    }
+    if (message.type === 'state' && room.started && !room.ended) {
+      // Keep the server's player status synchronized.
+      player.alive = message.alive !== false;
+
+      room.states.set(id, {
+        id,
+        x: Number(message.x) || 0,
+        y: Number(message.y) || 0,
+        z: Number(message.z) || 0,
+        yaw: Number(message.yaw) || 0,
+        alive: player.alive
+      });
+
       const now = Date.now();
+
       if (now - player.lastBroadcast >= 40) {
         player.lastBroadcast = now;
-        broadcast(room, { type: 'state', players: [...room.states.values()] });
+
+        broadcast(room, {
+          type: 'state',
+          players: [...room.states.values()]
+        });
       }
+
+      return;
     }
   });
 
   ws.on('close', () => { detach(ws, true); console.log(`[disconnect] ${id}; clients=${clients.size}`); });
   ws.on('error', error => console.error(`[socket error] ${id}:`, error.message));
 });
+
+// ==========================================
+// AUTHORITATIVE MULTIPLAYER TIMER AND SCORE
+// ==========================================
+
+setInterval(() => {
+  for (const room of rooms.values()) {
+    if (!room.started || room.ended || !room.startedAt) {
+      continue;
+    }
+
+    const now = Date.now();
+
+    // Fractional elapsed time keeps all clients synchronized.
+    const elapsed = Math.max(
+      0,
+      (now - room.startedAt) / 1000
+    );
+
+    // Award one point for each complete second alive.
+    const completedSeconds = Math.floor(elapsed);
+
+    if (completedSeconds > room.lastScoredSecond) {
+      const pointsToAward = completedSeconds - room.lastScoredSecond;
+
+      for (const p of room.players.values()) {
+        if (p.alive !== false) {
+          p.score = (p.score || 0) + pointsToAward;
+        }
+      }
+
+      room.lastScoredSecond = completedSeconds;
+    }
+
+    // Endless matches count upwards.
+    // Timed matches count downwards.
+    const remaining = room.matchDuration === 0
+      ? null
+      : Math.max(0, room.matchDuration - elapsed);
+
+    // Send the same clock and scores to every player.
+    broadcast(room, {
+      type: 'scores',
+      scores: scoreTable(room),
+      remaining,
+      elapsed
+    });
+
+    // End timed matches on the server.
+    if (room.matchDuration > 0 && remaining <= 0) {
+      finishMatch(room, 'time_up');
+    }
+  }
+}, 250);
 
 server.listen(PORT, '0.0.0.0', () => console.log(`GRID//SURVIVOR relay listening on ${PORT}`));
