@@ -22,6 +22,12 @@ body.game-playing * {
 .stats{display:flex;flex:0 0 auto;gap:clamp(12px,2vw,25px);text-align:right;white-space:nowrap}.stat{min-width:54px}.stat label{display:block;font:600 10px Orbitron;letter-spacing:2px;color:#75c8df;white-space:nowrap}.stat strong{display:block;font:700 23px Orbitron;color:#f4fdff;white-space:nowrap}
 #status{position:absolute;top:105px;left:50%;transform:translateX(-50%);font:600 12px Orbitron;letter-spacing:4px;color:#8deeff;text-shadow:0 0 15px #00cfff}
 #message{position:absolute;top:43%;width:100%;text-align:center;font:800 clamp(26px,5vw,56px) Orbitron;letter-spacing:6px;color:white;text-shadow:0 0 12px #19cfff,0 0 35px #168dff;opacity:0;transition:opacity .25s}
+  /* Smaller reboot notification, positioned above the main play area */
+#message.rebootNotice{
+ top:145px;
+ font-size:clamp(18px,3vw,32px);
+ letter-spacing:3px;
+}
 #bottomhelp{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 360px);padding:9px 14px;border:1px solid rgba(65,190,220,.22);border-radius:3px;background:rgba(1,8,16,.72);backdrop-filter:blur(5px);font:600 10px/1.55 Orbitron;letter-spacing:1.35px;color:#9ac9d6;text-align:center;white-space:normal;text-shadow:0 0 8px #00bfff}
 #minimap{position:absolute;inset:auto;right:28px;bottom:58px;left:auto;top:auto;width:150px;height:150px;border:1px solid rgba(83,225,255,.4);background:rgba(0,12,25,.45);box-shadow:0 0 18px #00bfff22}
 #overlay {
@@ -371,7 +377,26 @@ function randomSoloSpawn(index){
  const x=a[0]+(Math.random()-.5)*8,z=a[1]+(Math.random()-.5)*8,y=layer*10,angle=Math.random()*Math.PI*2;
  return {x,y,z,layer,dir:[-Math.sin(angle),0,-Math.cos(angle)]};
 }
-function applyRemoteState(m){for(const s of m.players||[]){if(s.id===selfId)continue;let c=remoteById.get(s.id);if(!c)continue;c.root.position.set(s.x,s.y,s.z);c.yaw=s.yaw;c.dir.set(-Math.sin(c.yaw),0,-Math.cos(c.yaw));c.root.rotation.y=c.yaw;c.alive=s.alive;c.root.visible=!!s.alive;if(s.alive)addTrail(c);}}
+function applyRemoteState(m){
+ for(const s of m.players||[]){
+  if(s.id===selfId)continue;
+
+  const c=remoteById.get(s.id);
+  if(!c)continue;
+
+  c.root.position.set(s.x,s.y,s.z);
+  c.yaw=s.yaw;
+  c.currentSpeed=Number(s.speed)||0;
+  c.remoteImmune=!!s.immune;
+
+  c.dir.set(-Math.sin(c.yaw),0,-Math.cos(c.yaw));
+  c.root.rotation.y=c.yaw;
+  c.alive=s.alive;
+  c.root.visible=!!s.alive;
+
+  if(s.alive)addTrail(c);
+ }
+}
 function sendPlayerState(){
  if(!running||soloMode||!player||!socket||socket.readyState!==WebSocket.OPEN)return;
 
@@ -380,8 +405,9 @@ function sendPlayerState(){
   y:player.root.position.y,
   z:player.root.position.z,
   yaw:player.yaw,
+  speed:player.currentSpeed,
   alive:player.alive,
-  boost:boost
+  immune:immunityRemaining>0
  });
 }
 const COLORS={player:0x32eaff,red:0xff315d,orange:0xffa43b,purple:0xb65cff,green:0x5dffb0};
@@ -786,6 +812,81 @@ function update(dt){
   if(isBlocked(c.root.position.x,c.root.position.z,c)&&!((c.isPlayer&&immunityRemaining>0)||(!c.isPlayer&&c.botImmunity>0))){if(c.isPlayer&&c.shield>0){c.shield=0;c.root.position.addScaledVector(c.dir,-2.5);toast('SHIELD ABSORBED IMPACT');}else{const killer=findTrailOwner(c.root.position.x,c.root.position.z,c);if(c.isPlayer&&!soloMode)sendNet('derezz',{victimId:selfId,killerId:killer?.netId||null});eliminate(c,killer);}}
   else if((!c.isPlayer||Math.abs(sp)>.05)&&Math.random()<.38)addTrail(c);
  }
+   // SINGLE-PLAYER BIKE-TO-BIKE COLLISIONS
+ if(soloMode){
+  for(let i=0;i<cycles.length;i++){
+   const a=cycles[i];
+   if(!a.alive)continue;
+
+   for(let j=i+1;j<cycles.length;j++){
+    const b=cycles[j];
+    if(!b.alive)continue;
+
+    // Bikes on different vertical levels cannot collide.
+    if(Math.abs(a.root.position.y-b.root.position.y)>3.2)continue;
+
+    // Ignore collisions while either bike has spawn immunity.
+    if(a.isPlayer&&immunityRemaining>0)continue;
+    if(b.isPlayer&&immunityRemaining>0)continue;
+    if(!a.isPlayer&&(a.botImmunity||0)>0)continue;
+    if(!b.isPlayer&&(b.botImmunity||0)>0)continue;
+
+    const dx=a.root.position.x-b.root.position.x;
+    const dz=a.root.position.z-b.root.position.z;
+
+    // Collision radius between bikes.
+    if(dx*dx+dz*dz>=6.76)continue;
+
+    const speedA=Math.abs(a.currentSpeed||0);
+    const speedB=Math.abs(b.currentSpeed||0);
+    const difference=Math.abs(speedA-speedB);
+
+    if(difference<1.25){
+     // Nearly equal speeds: both bikes derezz.
+     eliminate(a,b);
+     eliminate(b,a);
+    }else if(speedA>speedB){
+     eliminate(b,a);
+    }else{
+     eliminate(a,b);
+    }
+   }
+  }
+ }
+   // MULTIPLAYER BIKE-TO-BIKE COLLISION
+ if(!soloMode && player.alive && respawnRemaining<=0){
+  for(const opponent of remoteById.values()){
+   if(!opponent.alive)continue;
+
+   // Ignore collisions during spawn immunity.
+   if(immunityRemaining>0 || opponent.remoteImmune)continue;
+
+   // Different arena floors cannot collide.
+   if(Math.abs(player.root.position.y-opponent.root.position.y)>3.2)continue;
+
+   const dx=player.root.position.x-opponent.root.position.x;
+   const dz=player.root.position.z-opponent.root.position.z;
+
+   // Bike collision radius.
+   if(dx*dx+dz*dz>=6.76)continue;
+
+   const mySpeed=Math.abs(player.currentSpeed||0);
+   const enemySpeed=Math.abs(opponent.currentSpeed||0);
+   const difference=Math.abs(mySpeed-enemySpeed);
+
+   // Equal speeds: both riders report their own collision.
+   // Otherwise, only the slower rider reports being derezzed.
+   if(difference<=1.25 || mySpeed<enemySpeed){
+    sendNet('derezz',{
+     victimId:selfId,
+     killerId:opponent.netId
+    });
+
+    eliminate(player,opponent);
+    break;
+   }
+  }
+ }
  const killsHud=$('kills');if(killsHud)killsHud.textContent=String(kills).padStart(2,'0');const rivalsHud=$('rivals');if(rivalsHud)rivalsHud.textContent=String(cycles.filter(c=>c.remote&&c.alive).length).padStart(2,'0');
  const remaining=matchDuration===0?Infinity:Math.max(0,matchDuration-elapsed);const countUp=(soloMode&&soloOptions.duration===0)||(!soloMode&&onlineEndless);const clockValue=countUp?elapsed:remaining;const m=Math.floor(clockValue/60),s=Math.floor(clockValue%60);$('timer').textContent=(countUp?'+':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
  if(soloMode){const soloScore=scoreRows[0];if(soloScore){soloScore.score=Math.floor(elapsed);$('score').textContent=String(soloScore.score).padStart(3,'0');renderScores();}if(remaining<=0){finish({scores:scoreRows,reason:'time'});return;}}
@@ -794,7 +895,22 @@ function update(dt){
  // Online completion is server-controlled; solo completion is driven by its timer.
 }
 function eliminate(c,killer=null){
- if(!c.alive)return;c.alive=false;scene.remove(c.root);
+ if(!c.alive)return;
+ c.alive=false;
+ scene.remove(c.root);
+
+ // Single-player killfeed.
+ if(soloMode){
+  const victim=c.isPlayer?'YOU':c.name;
+  const attacker=killer?(killer.isPlayer?'YOU':killer.name):null;
+
+  if(attacker){
+   showKillFeed(`${attacker} derezzed ${victim}`);
+  }else{
+   showKillFeed(`${victim} was derezzed`);
+  }
+ }
+
  const pos=c.root.position.clone();
   // Single-player killfeed
   if(soloMode){
@@ -893,7 +1009,22 @@ function drawMap(){
  for(const c of cycles){if(!c.alive)continue;const [x,y]=xy(c.root.position.x,c.root.position.z);ctx.fillStyle='#'+c.color.toString(16).padStart(6,'0');ctx.shadowBlur=8;ctx.shadowColor=ctx.fillStyle;ctx.beginPath();ctx.arc(x,y,c.isPlayer?3.5:2.5,0,Math.PI*2);ctx.fill();}
  ctx.shadowBlur=0;
 }
-function showMessage(t){$('message').textContent=t;$('message').style.opacity=1;setTimeout(()=>$('message').style.opacity=0,1100);}
+function showMessage(t){
+ const el=$('message');
+ el.textContent=t;
+
+ const isReboot=/REBOOT|DEREZZED/i.test(t);
+ el.classList.toggle('rebootNotice',isReboot);
+
+ el.style.opacity=1;
+
+ setTimeout(()=>{
+  if(el.textContent===t){
+   el.style.opacity=0;
+   el.classList.remove('rebootNotice');
+  }
+ },1100);
+}
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=>$('toast').style.opacity=0,1300);}
 function finish(result={}){
  gameOver=true;running=false;paused=false;
