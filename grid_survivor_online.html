@@ -237,7 +237,8 @@ function startMenuMusic(reset=false){
  if(running&&!paused&&!gameOver)return;
  musicAudio.pause();
  if(reset)menuAudio.currentTime=0;
- if(gameAudioUnlocked)menuAudio.play().catch(()=>{});
+ // Attempt autoplay immediately; browsers may reject it until a user gesture.
+ menuAudio.play().catch(()=>{});
 }
 function stopMenuMusic(reset=false){
  menuAudio.pause();
@@ -256,6 +257,8 @@ function unlockGameAudio(){
 // Browsers require a user gesture before audio playback is permitted.
 document.addEventListener('pointerdown',unlockGameAudio,{passive:true});
 document.addEventListener('keydown',unlockGameAudio);
+// Start the menu soundtrack as soon as this page's script initializes.
+startMenuMusic();
 function stopGameMusic(reset=false){
  musicAudio.pause();
  if(reset)musicAudio.currentTime=0;
